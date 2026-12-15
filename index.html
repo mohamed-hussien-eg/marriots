@@ -121,6 +121,14 @@ svg{width:100%;height:100%;display:block}
 .insthint{background:#EFF4F9;border:1px solid #D3DFEC;border-radius:12px;padding:9px 12px;margin-top:9px;font-size:13px;color:#23415F;line-height:1.55}
 .instbtn{display:block;width:100%;margin-top:11px;border-radius:14px;background:#23415F;color:#fff;font-weight:800;font-size:14.5px;padding:12px 10px;text-align:center;box-shadow:0 8px 18px rgba(35,65,95,.22)}
 
+/* ===== مدخل المساعد فوق الكروت ===== */
+.asstbar{display:flex;align-items:center;gap:11px;width:100%;text-align:right;background:#fff;border:1px solid #D3DFEC;border-radius:18px;box-shadow:var(--sh);padding:11px 14px;margin:0 0 11px;cursor:pointer;font-family:inherit}
+.asstic{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#3A5A7D,#23415F 60%,#1A3149);color:#fff;display:flex;align-items:center;justify-content:center;padding:9px;flex:0 0 auto}
+.asstic svg{width:100%;height:100%}
+.astx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.astx b{font-size:15.5px;color:var(--ink);font-weight:800}
+.astx i{font-size:12.5px;color:var(--muted);font-style:normal;line-height:1.4}
+
 /* ===== المساعد الشخصي ===== */
 #fab{position:fixed;bottom:18px;left:max(14px,calc(50% - 219px));z-index:40;width:66px;height:66px;border-radius:50%;
   background:linear-gradient(135deg,#3A5A7D,#23415F 60%,#1A3149);color:#fff;display:flex;flex-direction:column;
@@ -152,7 +160,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = 'v15';
+var APP_VERSION = '1.6';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -785,7 +793,7 @@ function paintHeader() {
 function paintBody() {
   var el = document.getElementById('body');
   var fab = document.getElementById('fab');
-  if (fab) fab.style.display = st.screen === 'assistant' ? 'none' : 'flex';
+  if (fab) fab.style.display = st.screen === 'assistant' || st.screen === 'buildings' ? 'none' : 'flex';
   if (!DATA.length) {
     el.innerHTML = viewNoData();
     return;
@@ -883,6 +891,9 @@ function viewNoData() {
   var bad = sheet.state === 'error';
   return '<div class="wrap">' + '<div class="nobox">' + (bad ? 'مش قادر أوصل لشيت مريوطس.<br><span class="tiny">اتأكد من اتصال النت وجرب تاني.</span>' : 'بيجيب بيانات الشيت…') + '</div>' + (bad ? '<button class="retry" onclick="refreshSheet()">جرب تاني</button>' : '') + '</div>';
 }
+function assistantBar() {
+  return '<button class="asstbar" onclick="openAssistant()">' + '<span class="asstic">' + IC.chat + '</span>' + '<span class="astx"><b>المساعد الشخصي</b><i>اسأل عن أي بند أو عمارة أو تاريخ</i></span>' + IC.chev + '</button>';
+}
 function viewBuildings() {
   var cards = BUILDINGS.map(function (b) {
     var s = buildingStats(b);
@@ -894,7 +905,7 @@ function viewBuildings() {
     return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + bogsDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
   }).join('');
   var t = whenText(sheet.at);
-  return '<div class="wrap">' + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
+  return '<div class="wrap">' + assistantBar() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
 }
 function viewFloors() {
   var all = BY_BUILDING[String(st.b)] || [];
@@ -1121,7 +1132,8 @@ var IC = {
   build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20V7l5-3 5 3v13"/><path d="M10 10h.01M14 10h.01M10 13.5h.01M14 13.5h.01"/></svg>',
   floor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>',
   item: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
-  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>'
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-4 3v-4.2A6.5 6.5 0 0 1 12.5 5 6.5 6.5 0 0 1 20 11.5z"/><path d="M9.5 11.5h.01M12.5 11.5h.01M15.5 11.5h.01"/></svg>'
 };
 
 /* ====================== بانر الأخطاء ====================== */
@@ -1305,6 +1317,9 @@ function zeroCounts() {
 function notStarted(c) {
   return c.late + c.empty;
 }
+function compactTotal(c) {
+  return 'تم ' + c.done + ' · جاري ' + c.wip + ' · لسه ' + notStarted(c);
+}
 function totalLine(prefix, c) {
   return prefix + 'تم ' + c.done + ' · جاري ' + c.wip + ' · لم يبدأ ' + notStarted(c);
 }
@@ -1313,13 +1328,23 @@ function blockFor(b, key, wantDate) {
   var rows = BY_BUILDING[String(b)] || [];
   var lines = ['عمارة ' + b + ' — ' + dispName(key)];
   var c = zeroCounts();
+  var worked = [];
   rows.forEach(function (r) {
     var k = statusOf(itemValue(r, key));
     c[k]++;
+    if (k !== 'done' && k !== 'wip') return;
     var _rec = wantDate ? editOf(b, r[1], key) : null;
-    lines.push(floorLabel(r[1]) + ': ' + stWord(k) + (_rec ? ' · آخر تعديل: ' + (_rec.disp || fmtEditAt(_rec.t)) + (_rec.by ? ' — ' + _rec.by : '') : ''));
+    worked.push(floorLabel(r[1]) + ': ' + stWord(k) + (_rec ? ' · آخر تعديل: ' + (_rec.disp || fmtEditAt(_rec.t)) + (_rec.by ? ' — ' + _rec.by : '') : ''));
   });
-  lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
+  if (!c.done && !c.wip) {
+    lines.push('لسه ما بدأش في العمارة دي');
+    return lines;
+  }
+  worked.forEach(function (l) {
+    lines.push(l);
+  });
+  if (!c.wip) lines.push('مفيش جاري');
+  lines.push(compactTotal(c));
   return lines;
 }
 /* إجمالي بند على مستوى الشيت كله */
@@ -1365,10 +1390,10 @@ function reportFor(b, key) {
   if (ks.length > 1) {
     lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
     ks.forEach(function (kk) {
-      lines.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+      lines.push(itemName(kk) + ': ' + compactTotal(sheetCounts(kk)));
     });
   } else {
-    lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
+    lines.push('الإجمالي في كل العمارات: ' + compactTotal(sheetCounts(ks[0])));
   }
   return lines;
 }
@@ -1633,12 +1658,18 @@ function consolidatedBlock(k, withHeader) {
   if (withHeader) lines.push(dispName(k));
   BUILDINGS.forEach(function (b) {
     var c = itemCounts(b, k);
-    var line = totalLine('عمارة ' + b + ': ', c);
+    if (!c.done && !c.wip) {
+      lines.push('عمارة ' + b + ': لسه ما بدأش');
+      return;
+    }
+    var s = 'عمارة ' + b + ': تم ' + c.done;
+    s += ' · جاري ' + c.wip;
     var wip = floorsWith(b, k, 'wip');
-    if (wip.length) line += ' · شغال في: ' + wip.join('، ');
-    lines.push(line);
+    if (wip.length) s += ' (' + wip.join('، ') + ')';
+    s += ' · لسه ' + notStarted(c);
+    lines.push(s);
   });
-  lines.push(totalLine('الإجمالي: ', sheetCounts(k)));
+  lines.push('الإجمالي: ' + compactTotal(sheetCounts(k)));
   return lines;
 }
 /* تقرير مجمّع لبند أو مجموعة (بياض المحارة = ٣ بلوكات منفصلة) */
@@ -1646,12 +1677,25 @@ function consolidatedFor(key, wantDate) {
   var ks = key ? keysOf(key) : [];
   if (!ks.length) return null;
   var lines = [];
+  var shown = 0;
+  var empty = [];
   if (ks.length > 1) lines.push(nameOf(key) + ' — ' + ks.length + ' بنود منفصلة، كل بند لوحده:');
+  else if (ks.length === 1 && nameOf(key) !== dispName(ks[0])) lines.push(dispName(ks[0]));
   ks.forEach(function (kk, i) {
-    if (i) lines.push('');
+    var sc = sheetCounts(kk);
+    if (!sc.done && !sc.wip) {
+      empty.push(dispName(kk));
+      return;
+    }
+    if (shown) lines.push('');
+    shown++;
     consolidatedBlock(kk, ks.length > 1).forEach(function (l) {
       lines.push(l);
     });
+  });
+  if (!shown) return [nameOf(key) + ' — لسه ما بدأش في أي عمارة.'];
+  empty.forEach(function (n) {
+    lines.push(n + ': لسه ما بدأش في أي عمارة.');
   });
   if (wantDate) {
     var dl = lastEditLine(null, ks);
@@ -1910,10 +1954,10 @@ function answer(raw) {
     if (ks.length > 1) {
       _lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
       ks.forEach(function (kk) {
-        _lines.push(dispName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+        _lines.push(dispName(kk) + ': ' + compactTotal(sheetCounts(kk)));
       });
     } else {
-      _lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
+      _lines.push('الإجمالي في كل العمارات: ' + compactTotal(sheetCounts(ks[0])));
     }
     if (wantDate) {
       var _dl = lastEditLine(b, ks);
