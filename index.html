@@ -160,7 +160,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.1';
+var APP_VERSION = '2.2';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1317,9 +1317,9 @@ function zeroCounts() {
 function notStarted(c) {
   return c.late + c.empty;
 }
-/* سطر أخير زي ما محمد طلبه: تم ٦ · لم يتم ١١٣ */
+/* سطر أخير زي ما محمد طلبه: تم ٦ · جاري ١ · لم يتم ١١٢ (التلاتة مجموعهم = عدد الأدوار) */
 function finalLine(c) {
-  return 'تم ' + c.done + ' · لم يتم ' + (c.wip + c.late + c.empty);
+  return 'تم ' + c.done + ' · جاري ' + c.wip + ' · لم يتم ' + (c.late + c.empty);
 }
 function compactTotal(c) {
   return 'تم ' + c.done + ' · جاري ' + c.wip + ' · لسه ' + notStarted(c);
