@@ -1,0 +1,452 @@
+[
+ {
+  "building": "159",
+  "floor": "الأرضي",
+  "item": "أعمال الجودة",
+  "value": "تم",
+  "last_modified": "2026-12-15T16:17:00+02:00",
+  "last_modified_display": "١٥/١٢ ٤:١٧ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الأرضي",
+  "item": "قد المباني",
+  "value": "",
+  "last_modified": "2026-12-15T16:17:00+02:00",
+  "last_modified_display": "١٥/١٢ ٤:١٧ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "160",
+  "floor": "الأول",
+  "item": "تقفيل كهرباء سقف وحوائط",
+  "value": "جاري",
+  "last_modified": "2026-12-15T15:28:00+02:00",
+  "last_modified_display": "١٥/١٢ ٣:٢٨ م",
+  "editor": "محمود أبو حموسة",
+  "previous_value": null
+ },
+ {
+  "building": "157",
+  "floor": "الثالث",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "جاري",
+  "last_modified": "2026-12-15T09:14:00+02:00",
+  "last_modified_display": "١٥/١٢ ٩:١٤ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الثالث",
+  "item": "طرطشة وبؤج",
+  "value": "جاري",
+  "last_modified": "2026-12-15T09:13:00+02:00",
+  "last_modified_display": "١٥/١٢ ٩:١٣ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "163",
+  "floor": "الثاني",
+  "item": "خرسانة السقف",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:52:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥٢ م",
+  "editor": "محمد حسين",
+  "previous_value": "تم"
+ },
+ {
+  "building": "164",
+  "floor": "الأول",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:52:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥٢ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "166",
+  "floor": "الأرضي",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:52:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥٢ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "167",
+  "floor": "الرابع",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:52:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥٢ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "163",
+  "floor": "الثالث",
+  "item": "خرسانة السقف",
+  "value": "",
+  "last_modified": "2026-12-14T22:51:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥١ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "السادس",
+  "item": "خرسانة السقف",
+  "value": "تم",
+  "last_modified": "2026-12-14T22:50:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٥٠ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "155",
+  "floor": "الخامس",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:49:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٤٩ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "154",
+  "floor": "الرابع",
+  "item": "خرسانة السقف",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:47:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٤٧ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "153",
+  "floor": "الرابع",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-14T22:46:00+02:00",
+  "last_modified_display": "١٤/١٢ ١٠:٤٦ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الثالث",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-14T15:34:00+02:00",
+  "last_modified_display": "١٤/١٢ ٣:٣٤ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "158",
+  "floor": "الأول",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-14T15:34:00+02:00",
+  "last_modified_display": "١٤/١٢ ٣:٣٤ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "160",
+  "floor": "الثاني",
+  "item": "طرطشة وبؤج",
+  "value": "تم",
+  "last_modified": "2026-12-14T15:34:00+02:00",
+  "last_modified_display": "١٤/١٢ ٣:٣٤ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الأرضي",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "جاري",
+  "last_modified": "2026-12-14T08:55:00+02:00",
+  "last_modified_display": "١٤/١٢ ٨:٥٥ ص",
+  "editor": "محمد لطفي",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الأرضي",
+  "item": "تسليم مباني",
+  "value": "تم",
+  "last_modified": "2026-12-14T08:55:00+02:00",
+  "last_modified_display": "١٤/١٢ ٨:٥٥ ص",
+  "editor": "محمد لطفي",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الأول",
+  "item": "ملو بياض محارة للسقف",
+  "value": "جاري",
+  "last_modified": "2026-12-14T06:36:00+02:00",
+  "last_modified_display": "١٤/١٢ ٦:٣٦ ص",
+  "editor": "هيثم علي",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الثاني",
+  "item": "طرطشة وبؤج",
+  "value": "جاري",
+  "last_modified": "2026-12-14T06:36:00+02:00",
+  "last_modified_display": "١٤/١٢ ٦:٣٦ ص",
+  "editor": "هيثم علي",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الثاني",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-14T06:36:00+02:00",
+  "last_modified_display": "١٤/١٢ ٦:٣٦ ص",
+  "editor": "هيثم علي",
+  "previous_value": null
+ },
+ {
+  "building": "166",
+  "floor": "البدروم",
+  "item": "خرسانة السقف",
+  "value": "تم",
+  "last_modified": "2026-12-13T16:34:00+02:00",
+  "last_modified_display": "١٣/١٢ ٤:٣٤ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الأول",
+  "item": "طرطشة وبؤج",
+  "value": "جاري",
+  "last_modified": "2026-12-13T09:27:00+02:00",
+  "last_modified_display": "١٣/١٢ ٩:٢٧ ص",
+  "editor": "هيثم علي",
+  "previous_value": null
+ },
+ {
+  "building": "160",
+  "floor": "الخامس",
+  "item": "أعمال الجودة",
+  "value": "تم",
+  "last_modified": "2026-12-13T09:27:00+02:00",
+  "last_modified_display": "١٣/١٢ ٩:٢٧ ص",
+  "editor": "هيثم علي",
+  "previous_value": null
+ },
+ {
+  "building": "155",
+  "floor": "الثالث",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "-",
+  "last_modified": "2026-12-12T08:45:00+02:00",
+  "last_modified_display": "١٢/١٢ ٨:٤٥ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "162",
+  "floor": "الثاني",
+  "item": "خرسانة الأعمدة",
+  "value": "تم",
+  "last_modified": "2026-12-11T21:59:00+02:00",
+  "last_modified_display": "١١/١٢ ٩:٥٩ م",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الأول",
+  "item": "تقفيل كهرباء سقف وحوائط",
+  "value": "تم",
+  "last_modified": "2026-12-09T16:58:00+02:00",
+  "last_modified_display": "٩/١٢ ٤:٥٨ م",
+  "editor": "محمد لطفي",
+  "previous_value": null
+ },
+ {
+  "building": "157",
+  "floor": "الأول",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-08T12:27:00+02:00",
+  "last_modified_display": "٨/١٢ ١٢:٢٧ م",
+  "editor": "محمد لطفي",
+  "previous_value": null
+ },
+ {
+  "building": "158",
+  "floor": "الثاني",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-08T12:27:00+02:00",
+  "last_modified_display": "٨/١٢ ١٢:٢٧ م",
+  "editor": "محمد لطفي",
+  "previous_value": null
+ },
+ {
+  "building": "152",
+  "floor": "الثالث",
+  "item": "خرسانة الأعمدة",
+  "value": "تم",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "152",
+  "floor": "الثالث",
+  "item": "خرسانة السقف",
+  "value": "جاري",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "153",
+  "floor": "الثالث",
+  "item": "خرسانة السقف",
+  "value": "تم",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "155",
+  "floor": "الرابع",
+  "item": "خرسانة السقف",
+  "value": "تم",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "السادس",
+  "item": "خرسانة الأعمدة",
+  "value": "جاري",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "167",
+  "floor": "الثالث",
+  "item": "خرسانة السقف",
+  "value": "تم",
+  "last_modified": "2026-12-08T07:57:00+02:00",
+  "last_modified_display": "٨/١٢ ٧:٥٧ ص",
+  "editor": "محمد حسين",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الأول",
+  "item": "صرف تكييف وتأسيس كهرباء حوائط",
+  "value": "تم",
+  "last_modified": "2026-12-06T15:21:00+02:00",
+  "last_modified_display": "٦/١٢ ٣:٢١ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الثاني",
+  "item": "تقفيل كهرباء سقف وحوائط",
+  "value": "تم",
+  "last_modified": "2026-12-02T15:38:00+02:00",
+  "last_modified_display": "٢/١٢ ٣:٣٨ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "155",
+  "floor": "الثاني",
+  "item": "قد المباني",
+  "value": "جاري",
+  "last_modified": "2026-12-01T13:20:00+02:00",
+  "last_modified_display": "١/١٢ ١:٢٠ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "155",
+  "floor": "الثالث",
+  "item": "أعمال الجودة",
+  "value": "جاري",
+  "last_modified": "2026-12-01T13:20:00+02:00",
+  "last_modified_display": "١/١٢ ١:٢٠ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "157",
+  "floor": "الأول",
+  "item": "تقفيل كهرباء سقف وحوائط",
+  "value": "تم",
+  "last_modified": "2026-12-01T09:32:00+02:00",
+  "last_modified_display": "١/١٢ ٩:٣٢ ص",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "153",
+  "floor": "الثاني",
+  "item": "أعمال الجودة",
+  "value": "جاري",
+  "last_modified": "2026-11-29T15:11:00+02:00",
+  "last_modified_display": "٢٩/١١ ٣:١١ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "154",
+  "floor": "الثاني",
+  "item": "أعمال الجودة",
+  "value": "جاري",
+  "last_modified": "2026-11-29T15:11:00+02:00",
+  "last_modified_display": "٢٩/١١ ٣:١١ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "159",
+  "floor": "الرابع",
+  "item": "أعمال الجودة",
+  "value": "تم",
+  "last_modified": "2026-11-29T15:11:00+02:00",
+  "last_modified_display": "٢٩/١١ ٣:١١ م",
+  "editor": "غير معروف",
+  "previous_value": null
+ },
+ {
+  "building": "156",
+  "floor": "الأول",
+  "item": "ملو بياض محارة للحوائط",
+  "value": "جاري",
+  "last_modified": null,
+  "last_modified_display": null,
+  "editor": null,
+  "previous_value": null
+ }
+]
