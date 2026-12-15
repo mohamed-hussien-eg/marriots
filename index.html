@@ -114,6 +114,12 @@ svg{width:100%;height:100%;display:block}
 .nobox{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:26px 18px;text-align:center;color:#5F7183;font-size:15px}
 .nobox .tiny{display:inline-block;margin-top:8px;color:#8A9AAB}
 .foot{text-align:center;font-size:12px;color:#94A5B6;padding:14px 6px 4px}
+/* ===== تثبيت التطبيق ===== */
+.instcard{background:#fff;border:1px solid #D3DFEC;border-radius:18px;box-shadow:var(--sh);padding:13px 15px;margin-bottom:11px}
+.instt{font-weight:800;font-size:15.5px;color:var(--ink)}
+.insts{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.insthint{background:#EFF4F9;border:1px solid #D3DFEC;border-radius:12px;padding:9px 12px;margin-top:9px;font-size:13px;color:#23415F;line-height:1.55}
+.instbtn{display:block;width:100%;margin-top:11px;border-radius:14px;background:#23415F;color:#fff;font-weight:800;font-size:14.5px;padding:12px 10px;text-align:center;box-shadow:0 8px 18px rgba(35,65,95,.22)}
 
 /* ===== المساعد الشخصي ===== */
 #fab{position:fixed;bottom:18px;left:max(14px,calc(50% - 219px));z-index:40;width:66px;height:66px;border-radius:50%;
@@ -146,7 +152,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = 'v10';
+var APP_VERSION = 'v11';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -622,6 +628,75 @@ function render() {
   }
 }
 
+/* ====================== تثبيت التطبيق على الموبايل ====================== */
+var INST = {
+  ev: null,
+  done: false,
+  steps: false
+};
+function isStandalone() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+  } catch (e) {}
+  try {
+    if (window.navigator && window.navigator.standalone === true) return true;
+  } catch (e2) {}
+  return false;
+}
+function isIOS() {
+  try {
+    var nav = window.navigator || {};
+    var ua = nav.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return nav.platform === 'MacIntel' && nav.maxTouchPoints > 1;
+  } catch (e) {
+    return false;
+  }
+}
+function installStepsHTML() {
+  if (isIOS()) {
+    return 'في سفاري: دوس على زرار المشاركة <b>⬆︎</b> اللي تحت، وبعدين اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.';
+  }
+  return 'من قائمة المتصفح <b>⋮</b> اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.';
+}
+function installCard() {
+  if (INST.done || isStandalone()) return '';
+  return '<div class="instcard">' + '<div class="instt">خد التطبيق معاك</div>' + '<div class="insts">ثبّته على الشاشة الرئيسية ويفتح زي أي تطبيق، من غير شريط المتصفح.</div>' + (INST.steps ? '<div class="insthint">' + installStepsHTML() + '</div>' : '') + '<button class="instbtn" onclick="doInstall()">ثبّت التطبيق على الموبايل</button>' + '</div>';
+}
+function doInstall() {
+  if (INST.ev && INST.ev.prompt) {
+    var ev = INST.ev;
+    INST.ev = null;
+    try {
+      ev.prompt();
+    } catch (e) {}
+    if (ev.userChoice && ev.userChoice.then) {
+      ev.userChoice.then(function (c) {
+        if (c && c.outcome === 'accepted') INST.done = true;
+        render();
+      });
+    }
+    render();
+    return;
+  }
+  INST.steps = !INST.steps;
+  render();
+}
+try {
+  window.addEventListener('beforeinstallprompt', function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    INST.ev = e;
+    INST.steps = false;
+    render();
+  });
+  window.addEventListener('appinstalled', function () {
+    INST.done = true;
+    INST.ev = null;
+    render();
+  });
+} catch (e) {}
+
 /* ====================== الشاشات ====================== */
 function viewNoData() {
   var bad = sheet.state === 'error';
@@ -637,7 +712,7 @@ function viewBuildings() {
     return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + mloDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
   }).join('');
   var t = whenText(sheet.at);
-  return '<div class="wrap">' + sheetBanner() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
+  return '<div class="wrap">' + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
 }
 function viewFloors() {
   var all = BY_BUILDING[String(st.b)] || [];
