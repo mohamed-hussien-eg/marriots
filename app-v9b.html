@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مريوطس">
+<title>مريوطس</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --cream:#FFF7EF;--card:#FFFFFF;--ink:#2E2A26;--muted:#8C8178;--line:#F2E7DA;
+  --coral:#E4694B;--teal:#2F9E8F;--gold:#C9962B;
+  --done:#2F9E8F;--done-s:#DDF3EF;--done-t:#1F7A6E;
+  --wip:#E0912E;--wip-s:#FDEBD8;--wip-t:#A9631A;
+  --late:#C4655A;--late-s:#FBE6E2;--late-t:#A8453A;
+  --empty:#D8D0C7;--empty-s:#F2EDE7;--empty-t:#9A9089;
+  --r:20px;--sh:0 8px 22px rgba(140,100,60,.10);
+}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  font-family:"Cairo","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  background:linear-gradient(180deg,#FFFBF6 0%,#FFF4E9 55%,#FFEEDF 100%);
+  background-attachment:fixed;color:var(--ink);font-size:16.5px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:470px;margin:0 auto;min-height:100vh;padding-bottom:28px}
+h1,h2{margin:0;line-height:1.3}
+h1{font-size:23px;font-weight:800}
+.muted{color:var(--muted)}
+.tiny{font-size:12.5px}
+button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:right}
+svg{width:100%;height:100%;display:block}
+
+/* ===== الهيدر والبحث ===== */
+.hd{position:sticky;top:0;z-index:30;padding:14px 16px 10px;background:rgba(255,249,242,.96);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hdrow{display:flex;align-items:center;gap:10px}
+.iback{width:38px;height:38px;border-radius:13px;background:#fff;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;padding:9px;flex:0 0 auto}
+.iback.ghost{background:none;box-shadow:none}
+.httl{flex:1;min-width:0}
+.ver{font-size:11px;font-weight:800;color:#B9ADA1;background:#F6EEE5;border-radius:8px;padding:2px 7px;flex:0 0 auto}
+.sbox{position:relative;display:flex;align-items:center;gap:8px;margin-top:10px;background:#fff;border:1px solid var(--line);
+  border-radius:16px;padding:9px 12px;box-shadow:0 4px 14px rgba(190,150,120,.07)}
+.sbox .sic-s{width:19px;height:19px;color:#B4A79B;flex:0 0 auto}
+.sbox input{flex:1;min-width:0;border:0;outline:none;background:none;font-family:inherit;font-size:15.5px;color:var(--ink);padding:0}
+.sbox input::placeholder{color:#BDB2A7}
+.qx{width:24px;height:24px;border-radius:50%;background:#F1E9E0;display:none;align-items:center;justify-content:center;padding:6px;flex:0 0 auto}
+.qx svg{color:#8C8178}
+
+/* ===== قوايم ===== */
+.wrap{padding:14px 16px 0}
+.bcard{display:block;width:100%;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin-bottom:11px}
+.bcard:active{transform:scale(.995)}
+.btop{display:flex;align-items:center;gap:12px}
+.bnum{width:52px;height:52px;border-radius:16px;background:#FFE6DD;color:#D2553A;font-weight:900;font-size:21px;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.binfo{flex:1;min-width:0}
+.bname{font-weight:800;font-size:17.5px}
+.chev{width:18px;height:18px;color:#C9BCAE;flex:0 0 auto}
+.bstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.bstat{background:#FFFBF6;border:1px solid var(--line);border-radius:12px;padding:7px 3px;text-align:center}
+.bstat b{display:block;font-size:17px;line-height:1.15;font-weight:800}
+.bstat span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.prog{height:7px;border-radius:99px;background:#F4E9DE;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F2B33D,#E4694B)}
+.bfoot{margin-top:7px}
+
+.fcard{display:block;width:100%;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:13px 15px;margin-bottom:10px}
+.frow{display:flex;align-items:center;gap:11px}
+.finfo{flex:1;min-width:0}
+.fname{font-weight:800;font-size:16.5px}
+.dots{display:flex;gap:4px;flex:0 0 auto}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--empty)}
+.dot.done{background:var(--done)}.dot.wip{background:var(--wip)}.dot.late{background:var(--late)}.dot.empty{background:var(--empty)}
+
+/* ===== بنود الدور ===== */
+.icard{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:13px 15px;margin-bottom:10px;
+  border-right:5px solid var(--empty)}
+.icard.done{border-right-color:var(--done)}
+.icard.wip{border-right-color:var(--wip)}
+.icard.late{border-right-color:var(--late)}
+.icard.focus{outline:2.5px solid #E4694B;outline-offset:2px}
+.ihead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+.iname{font-weight:800;font-size:16px}
+.st{font-size:13px;font-weight:800;border-radius:11px;padding:4px 12px;min-width:56px;text-align:center;flex:0 0 auto}
+.st.done{background:var(--done-s);color:var(--done-t)}
+.st.wip{background:var(--wip-s);color:var(--wip-t)}
+.st.late{background:var(--late-s);color:var(--late-t)}
+.st.empty{background:var(--empty-s);color:var(--empty-t)}
+.fchip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#FFF1E3;border:1px solid #F6DFC6;
+  border-radius:14px;padding:9px 13px;margin:0 0 11px;font-size:13.5px;font-weight:800;color:#9A6A2E}
+.fchip button{width:22px;height:22px;padding:5px;color:#B08040;flex:0 0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:10px 14px;background:#fff;border-radius:16px;padding:12px 14px;margin:4px 0 12px;
+  box-shadow:var(--sh);font-size:12.5px;color:#7E736A}
+.legend span{display:flex;align-items:center;gap:6px}
+.fnav{display:flex;justify-content:space-between;gap:10px;padding:2px 0 10px}
+.fbtn{display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:9px 13px;box-shadow:var(--sh);
+  font-size:13.5px;font-weight:800;color:#6F655C}
+.fbtn svg{width:15px;height:15px;color:#B4A79B}
+
+/* ===== البحث ===== */
+.sgroup{font-size:13px;font-weight:800;color:#9C8F84;padding:10px 4px 8px}
+.srow{display:flex;align-items:center;gap:11px;width:100%;background:#fff;border-radius:16px;box-shadow:var(--sh);
+  padding:11px 13px;margin-bottom:9px}
+.sic{width:34px;height:34px;border-radius:11px;background:#F6EEE5;color:#A2937F;padding:8px;flex:0 0 auto}
+.sinfo{flex:1;min-width:0}
+.sname{font-weight:800;font-size:15.5px}
+.nobox{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:26px 18px;text-align:center;color:#7E736A;font-size:15px}
+.nobox .tiny{display:inline-block;margin-top:8px;color:#A29689}
+.foot{text-align:center;font-size:12px;color:#A99C90;padding:14px 6px 4px}
+
+/* ===== المساعد الشخصي ===== */
+#fab{position:fixed;bottom:18px;left:max(14px,calc(50% - 219px));z-index:40;width:66px;height:66px;border-radius:50%;
+  background:linear-gradient(135deg,#FF8A6B,#E4694B 60%,#D2553A);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;box-shadow:0 10px 24px rgba(228,105,75,.38);font-weight:800;line-height:1.1}
+#fab span{font-size:10.5px}
+#fab svg{width:20px;height:20px;margin-bottom:1px}
+.chatwrap{padding-bottom:96px}
+.msg{max-width:88%;width:-webkit-fit-content;width:fit-content;border-radius:18px;padding:11px 14px;margin-bottom:10px;font-size:15px;box-shadow:var(--sh);white-space:pre-wrap}
+.msg.bot{background:#fff;border-bottom-right-radius:6px;margin-left:auto;margin-right:0}
+.msg.me{background:#FFE6DD;color:#8A3B27;border-bottom-left-radius:6px;margin-right:auto;margin-left:0;font-weight:700}
+.msg .ln+.ln{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.cchip{background:#FFF4E9;border:1px solid #F4E0CB;color:#9A6A2E;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
+.chatnote{text-align:center;font-size:11.5px;color:#A99C90;padding:6px 10px 10px}
+.cbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:470px;z-index:45;
+  display:flex;gap:9px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+  background:rgba(255,249,242,.97);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cbar input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:15px;padding:11px 14px;
+  font-family:inherit;font-size:15px;outline:none;color:var(--ink)}
+.csend{width:46px;height:46px;border-radius:15px;background:#E4694B;color:#fff;display:flex;align-items:center;justify-content:center;padding:12px;flex:0 0 auto;box-shadow:0 8px 18px rgba(228,105,75,.32)}
+.sheetbar{background:#FFF3D9;border:1px solid #F0D9A8;color:#8A5A12;font-size:12.5px;font-weight:700;border-radius:14px;padding:9px 12px;margin:0 0 12px;text-align:center}
+.sheetbar.bad{background:#FBE7E3;border-color:#F3C3B8;color:#B0442C}
+.lnk{color:#E4694B;font-weight:800;text-decoration:underline;cursor:pointer}
+.retry{display:block;width:100%;border:0;border-radius:16px;background:#E4694B;color:#fff;font:800 16px/1 Tahoma,Arial,sans-serif;padding:16px;margin-top:14px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"><div class="hd" id="hd"></div><div id="body"></div></div>
+<button id="fab" onclick="openAssistant()" aria-label="المساعد الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span>المساعد</span><span>الشخصي</span></button>
+<script>
+'use strict';
+
+var APP_VERSION = 'v9';
+
+/* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
+   ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
+                  قد المباني , تسليم مباني , صرف تكييف وتأسيس كهرباء حوائط , طرطشة وبؤج ,
+                  تقفيل كهرباء سقف وحوائط , ملو بياض محارة للسقف , ملو بياض محارة الحوائط ]
+   القيم بالحرف: «تم» / «جاري» / «-» / (خانة مافيهاش بيانات)
+   القراءة من تاب «موقف التشطيبات» بنفس صلاحيات الشيت الحالية (قراءة بس، مفيش أي تعديل).
+   ================================================================================ */
+var DATA = [];
+var COLS = ['concrete_col', 'concrete_slab', 'quality', 'qad', 'handover', 'foundation', 'bogs', 'closure', 'mlo_ceiling', 'mlo_walls'];
+var ITEMS = [{
+  k: 'concrete_col',
+  n: 'خرسانة الأعمدة',
+  s: 'أعمدة'
+}, {
+  k: 'concrete_slab',
+  n: 'خرسانة السقف',
+  s: 'سقف'
+}, {
+  k: 'quality',
+  n: 'أعمال الجودة',
+  s: 'جودة'
+}, {
+  k: 'qad',
+  n: 'قد المباني',
+  s: 'قد'
+}, {
+  k: 'handover',
+  n: 'تسليم مباني',
+  s: 'تسليم'
+}, {
+  k: 'foundation',
+  n: 'صرف تكييف وتأسيس كهرباء حوائط',
+  s: 'تكييف'
+}, {
+  k: 'bogs',
+  n: 'طرطشة وبؤج',
+  s: 'بؤج'
+}, {
+  k: 'closure',
+  n: 'تقفيل كهرباء سقف وحوائط',
+  s: 'كهرباء'
+}, {
+  k: 'mlo_ceiling',
+  n: 'ملو بياض محارة للسقف',
+  s: 'ملو سقف'
+}, {
+  k: 'mlo_walls',
+  n: 'ملو بياض محارة الحوائط',
+  s: 'ملو حوائط'
+}];
+
+/* ====================== أدوات ====================== */
+function norm(s) {
+  s = String(s == null ? '' : s);
+  s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+  s = s.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  s = s.replace(/[٠-٩]/g, function (d) {
+    return String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48);
+  });
+  return s.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+var FLOOR_ALIAS = {
+  'التالت': 'الثالث',
+  'تالت': 'الثالث',
+  'تالته': 'الثالث',
+  'التالته': 'الثالث',
+  'التاني': 'الثاني',
+  'تاني': 'الثاني',
+  'تانيه': 'الثاني',
+  'التانيه': 'الثاني',
+  'الاول': 'الاول',
+  'اول': 'الاول',
+  'اولي': 'الاول',
+  'الاولي': 'الاول',
+  'الرابع': 'الرابع',
+  'رابع': 'الرابع',
+  'الخامس': 'الخامس',
+  'خامس': 'الخامس',
+  'السادس': 'السادس',
+  'سادس': 'السادس',
+  'البدروم': 'البدروم',
+  'بدروم': 'البدروم',
+  'الارضي': 'الارضي',
+  'ارضي': 'الارضي',
+  'ارضى': 'الارضي',
+  'الارضيه': 'الارضي'
+};
+function tokens(q) {
+  return norm(q).split(' ').filter(function (t) {
+    return t.length;
+  }).map(function (t) {
+    return FLOOR_ALIAS[t] || t;
+  });
+}
+function statusOf(v) {
+  if (v === 'تم') return 'done';
+  if (v === 'جاري') return 'wip';
+  if (v === '-') return 'late';
+  return 'empty';
+}
+var ST_LABEL = {
+  done: 'تم',
+  wip: 'جاري',
+  late: '-',
+  empty: 'لم يبدأ'
+};
+var ST_NOTE = {
+  done: 'خلص',
+  wip: 'شغال دلوقتي',
+  late: 'لسه ما اتعملش',
+  empty: 'مفيش بيانات'
+};
+
+/* ====================== فهرسة ====================== */
+var BY_BUILDING = {};
+var BUILDINGS = [];
+var TOTAL_ROWS = 0;
+function rebuildIndex() {
+  BY_BUILDING = {};
+  DATA.forEach(function (r) {
+    var b = String(r[0]);
+    (BY_BUILDING[b] = BY_BUILDING[b] || []).push(r);
+  });
+  BUILDINGS = Object.keys(BY_BUILDING).sort(function (a, b) {
+    return Number(a) - Number(b);
+  });
+  TOTAL_ROWS = DATA.length;
+}
+
+/* ====================== قراءة الشيت ====================== */
+var SHEET_ID = '1v3dpdwXb4mdYuZw4TI_frkgsKyK2D-Tc6zo2xf0bfig';
+var SHEET_TAB = 'موقف التشطيبات';
+var CACHE_KEY = 'marriots.cache.v1';
+var sheet = {
+  state: 'loading',
+  at: 0,
+  error: ''
+};
+function readCache() {
+  try {
+    var raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || !o.data || !o.data.length) return null;
+    return o;
+  } catch (e) {
+    return null;
+  }
+}
+function writeCache() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      at: sheet.at,
+      data: DATA
+    }));
+  } catch (e) {}
+}
+function cellVal(c) {
+  if (!c || c.v === null || c.v === undefined) return '';
+  return String(c.v).replace(/\.0+$/, '').trim();
+}
+function squash(t) {
+  return norm(t).replace(/\s+/g, '');
+}
+function headerIndex(header) {
+  var map = {};
+  ITEMS.forEach(function (it) {
+    map[it.k] = -1;
+  });
+  ITEMS.forEach(function (it) {
+    var want = squash(it.n);
+    for (var i = 0; i < header.length; i++) {
+      var _h = squash(header[i]);
+      if (!_h) continue;
+      if (_h === want || _h.indexOf(want) > -1 || want.indexOf(_h) > -1) {
+        map[it.k] = i;
+        return;
+      }
+    }
+  });
+  return map;
+}
+function parseSheet(obj) {
+  var rows = obj && obj.table && obj.table.rows || [];
+  var hi = -1;
+  for (var i = 0; i < rows.length; i++) {
+    var cs = rows[i].c || [];
+    var second = cs[1] ? cellVal(cs[1]) : '';
+    if (second === 'الدور') {
+      hi = i;
+      break;
+    }
+  }
+  if (hi < 0) return null;
+  var header = (rows[hi].c || []).map(cellVal);
+  var map = headerIndex(header);
+  /* لو عمود مش لاقي اسمه، نرجع لترتيبه الأصلي */
+  COLS.forEach(function (k, i) {
+    if (map[k] < 0) map[k] = 2 + i;
+  });
+  var out = [];
+  var cur = '';
+  var _loop = function _loop() {
+    var cs = rows[j].c || [];
+    var b = cellVal(cs[0]);
+    if (b) cur = b;
+    var floor = cellVal(cs[1]);
+    if (!cur || !floor) return 1; // continue
+    var row = [cur, floor];
+    COLS.forEach(function (k) {
+      row.push(cellVal(cs[map[k]]));
+    });
+    out.push(row);
+  };
+  for (var j = hi + 1; j < rows.length; j++) {
+    if (_loop()) continue;
+  }
+  return out;
+}
+function sheetFailed(msg) {
+  if (sheet.state === 'live') return;
+  sheet.state = DATA.length ? 'stale' : 'error';
+  sheet.error = msg || 'مش قادر أوصل للشيت';
+  render();
+}
+function onSheetData(obj) {
+  try {
+    var rows = parseSheet(obj);
+    if (!rows || !rows.length) {
+      sheetFailed('مفيش بيانات في الشيت');
+      return;
+    }
+    DATA = rows;
+    sheet.state = 'live';
+    sheet.at = Date.now();
+    sheet.error = '';
+    rebuildIndex();
+    writeCache();
+    render();
+  } catch (e) {
+    sheetFailed('مشكلة في قراءة الشيت');
+  }
+}
+function fetchSheet() {
+  if (DATA.length) {
+    sheet.state = 'stale';
+  }
+  render();
+  try {
+    window.google = window.google || {};
+    window.google.visualization = window.google.visualization || {};
+    window.google.visualization.Query = window.google.visualization.Query || {};
+    window.google.visualization.Query.setResponse = function (obj) {
+      onSheetData(obj);
+    };
+    var sc = document.createElement('script');
+    sc.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(SHEET_TAB) + '&headers=0&_=' + Date.now();
+    sc.onerror = function () {
+      sheetFailed('مش قادر أوصل للشيت');
+    };
+    document.body.appendChild(sc);
+  } catch (e) {
+    sheetFailed('مش قادر أوصل للشيت');
+    return;
+  }
+  setTimeout(function () {
+    if (sheet.state !== 'live') sheetFailed('الشيت ماخدش رد');
+  }, 20000);
+}
+function bootSheet() {
+  var cached = readCache();
+  if (cached) {
+    DATA = cached.data;
+    sheet.at = cached.at || 0;
+    sheet.state = 'cached';
+    rebuildIndex();
+  }
+  fetchSheet();
+}
+function refreshSheet() {
+  sheet.state = DATA.length ? 'stale' : 'loading';
+  fetchSheet();
+}
+function whenText(ts) {
+  if (!ts) return '';
+  try {
+    var d = new Date(ts);
+    var hh = d.getHours(),
+      mm = d.getMinutes();
+    var p = function p(n) {
+      return n < 10 ? '0' + n : '' + n;
+    };
+    return p(hh) + ':' + p(mm);
+  } catch (e) {
+    return '';
+  }
+}
+function sheetBanner() {
+  if (sheet.state === 'stale' || sheet.state === 'error') {
+    var t = whenText(sheet.at);
+    var msg = sheet.state === 'error' ? 'مش قادر أوصل لشيت مريوطس. اتأكد من النت وجرب تاني.' : 'مش متصل بالشيت دلوقتي — بيعرض آخر نسخة محفوظة' + (t ? ' من ' + t : '') + '.';
+    return '<div class="sheetbar bad">' + esc(msg) + '</div>';
+  }
+  if (sheet.state === 'loading') return '<div class="sheetbar">بيجيب بيانات الشيت…</div>';
+  return '';
+}
+function rowOf(b, f) {
+  var list = BY_BUILDING[String(b)] || [];
+  for (var i = 0; i < list.length; i++) if (list[i][1] === f) return list[i];
+  return null;
+}
+function floorIndex(b, f) {
+  var list = BY_BUILDING[String(b)] || [];
+  for (var i = 0; i < list.length; i++) if (list[i][1] === f) return i;
+  return 0;
+}
+function itemValue(row, key) {
+  if (!row) return '';
+  var i = COLS.indexOf(key);
+  return i < 0 ? '' : String(row[2 + i] || '');
+}
+function buildingStats(b) {
+  var list = BY_BUILDING[String(b)] || [];
+  var out = {
+    floors: list.length,
+    done: 0,
+    wip: 0,
+    late: 0,
+    empty: 0,
+    handoverDone: 0,
+    points: 0,
+    max: list.length * COLS.length
+  };
+  list.forEach(function (r) {
+    COLS.forEach(function (c, i) {
+      var st = statusOf(r[2 + i]);
+      out[st]++;
+      if (st === 'done') out.points += 2;else if (st === 'wip') out.points += 1;
+      if (c === 'handover' && st === 'done') out.handoverDone++;
+    });
+  });
+  return out;
+}
+function itemName(key) {
+  for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].k === key) return ITEMS[i].n;
+  return key;
+}
+function itemCounts(b, key) {
+  var out = {
+    done: 0,
+    wip: 0,
+    late: 0,
+    empty: 0,
+    rows: []
+  };
+  (BY_BUILDING[String(b)] || []).forEach(function (r) {
+    var v = itemValue(r, key);
+    var k = statusOf(v);
+    out[k]++;
+    if (v !== '') out.rows.push(r);
+  });
+  return out;
+}
+function itemCountsLine(b, key) {
+  var c = itemCounts(b, key);
+  var parts = [];
+  if (c.done) parts.push(c.done + ' تم');
+  if (c.wip) parts.push(c.wip + ' جاري');
+  if (c.late) parts.push(c.late + ' لسه');
+  if (c.empty) parts.push(c.empty + ' لم يبدأ');
+  return parts.length ? parts.join(' · ') : 'مفيش بيانات';
+}
+function floorStats(row) {
+  var out = {
+    done: 0,
+    wip: 0,
+    late: 0,
+    empty: 0
+  };
+  COLS.forEach(function (c, i) {
+    out[statusOf(row[2 + i])]++;
+  });
+  return out;
+}
+
+/* ====================== الحالة ====================== */
+var st = {
+  screen: 'buildings',
+  b: null,
+  f: null,
+  q: '',
+  focus: null,
+  filter: null,
+  backQ: '',
+  prevScreen: null
+};
+
+/* ====================== الرسم ====================== */
+function h(html) {
+  var app = document.getElementById('app');
+  app.innerHTML = html;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function chip(v, long) {
+  var k = statusOf(v);
+  var t = long && k === 'late' ? '- لسه' : ST_LABEL[k];
+  return '<span class="st ' + k + '">' + t + '</span>';
+}
+function dots(row) {
+  return '<span class="dots">' + COLS.map(function (c, i) {
+    return '<i class="dot ' + statusOf(row[2 + i]) + '"></i>';
+  }).join('') + '</span>';
+}
+function headerTitle() {
+  if (st.screen === 'assistant') return {
+    t: 'المساعد الشخصي',
+    s: 'بيجاوب من شيت مريوطس'
+  };
+  if (st.screen === 'floors' && st.filter) return {
+    t: 'عمارة ' + st.b,
+    s: 'أدوار فيها ' + itemName(st.filter)
+  };
+  if (st.screen === 'floors') return {
+    t: 'عمارة ' + st.b,
+    s: 'اختار الدور'
+  };
+  if (st.screen === 'items') return {
+    t: 'عمارة ' + st.b + ' · ' + st.f,
+    s: 'بنود الدور'
+  };
+  return {
+    t: 'مريوطس',
+    s: BUILDINGS.length + ' عمارة · ' + TOTAL_ROWS + ' دور'
+  };
+}
+function paintHeader() {
+  var t = headerTitle();
+  var back = st.screen !== 'buildings' ? '<button class="iback" onclick="back()" aria-label="رجوع">' + IC.back + '</button>' : '<span class="iback ghost"></span>';
+  var el = document.getElementById('hd');
+  el.innerHTML = '<div class="hdrow">' + back + '<div class="httl"><h1>' + esc(t.t) + '</h1><div class="tiny muted">' + esc(t.s) + '</div></div>' + '<span class="ver">' + APP_VERSION + '</span>' + '</div>' + (st.screen === 'assistant' ? '' : '<div class="sbox">' + IC.search + '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر: 159 · التالت · بؤج · تسليم" oninput="onSearch(this.value)">' + '<button id="qx" class="qx" onclick="clearSearch()" aria-label="مسح">' + IC.x + '</button>' + '</div>');
+  var inp = document.getElementById('q');
+  if (inp) inp.value = st.q;
+  var qx = document.getElementById('qx');
+  if (qx) qx.style.display = st.q ? 'flex' : 'none';
+}
+function paintBody() {
+  var el = document.getElementById('body');
+  var fab = document.getElementById('fab');
+  if (fab) fab.style.display = st.screen === 'assistant' ? 'none' : 'flex';
+  if (!DATA.length) {
+    el.innerHTML = viewNoData();
+    return;
+  }
+  if (st.screen === 'assistant') {
+    el.innerHTML = viewAssistant();
+    return;
+  }
+  el.innerHTML = st.q ? viewSearch() : st.screen === 'floors' ? viewFloors() : st.screen === 'items' ? viewItems() : viewBuildings();
+  var f = st.focus ? document.getElementById(st.focus) : null;
+  if (f && f.scrollIntoView) f.scrollIntoView({
+    block: 'center'
+  });
+}
+function render() {
+  try {
+    paintHeader();
+    paintBody();
+  } catch (e) {
+    showFatal(e, 'render');
+  }
+}
+
+/* ====================== الشاشات ====================== */
+function viewNoData() {
+  var bad = sheet.state === 'error';
+  return '<div class="wrap">' + '<div class="nobox">' + (bad ? 'مش قادر أوصل لشيت مريوطس.<br><span class="tiny">اتأكد من اتصال النت وجرب تاني.</span>' : 'بيجيب بيانات الشيت…') + '</div>' + (bad ? '<button class="retry" onclick="refreshSheet()">جرب تاني</button>' : '') + '</div>';
+}
+function viewBuildings() {
+  var cards = BUILDINGS.map(function (b) {
+    var s = buildingStats(b);
+    var pct = s.max ? Math.round(s.points / (s.max * 2) * 100) : 0;
+    var slabDone = itemCounts(b, 'concrete_slab').done;
+    var qadDone = itemCounts(b, 'qad').done;
+    var mloDone = itemCounts(b, 'mlo_ceiling').done;
+    return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + mloDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
+  }).join('');
+  var t = whenText(sheet.at);
+  return '<div class="wrap">' + sheetBanner() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
+}
+function viewFloors() {
+  var all = BY_BUILDING[String(st.b)] || [];
+  if (!all.length) return '<div class="wrap"><div class="nobox">مفيش أدوار للعمارة دي.</div></div>';
+  var key = st.filter;
+  var shown = [];
+  all.forEach(function (r, ri) {
+    if (!key || itemValue(r, key) !== '') shown.push({
+      r: r,
+      ri: ri
+    });
+  });
+  var banner = key ? '<div class="fchip"><span>بند: ' + esc(itemName(key)) + '</span>' + '<button onclick="clearFilter()" aria-label="إلغاء">' + IC.x + '</button></div>' : '';
+  if (!shown.length) {
+    return '<div class="wrap">' + banner + '<div class="nobox">مفيش أدوار فيها ' + esc(itemName(key)) + ' في العمارة دي.</div></div>';
+  }
+  var cards = shown.map(function (x) {
+    var r = x.r;
+    var f = r[1];
+    var s = floorStats(r);
+    var line = key ? 'الدور ده: تم ' + s.done + ' من ' + COLS.length + ' بنود' : 'تم ' + s.done + ' من ' + COLS.length + ' · لسه ' + s.late;
+    return '<button class="fcard" onclick="openFloorAt(\'' + st.b + '\',' + x.ri + (key ? ',\'' + key + '\'' : '') + ')">' + '<div class="frow">' + '<div class="finfo"><div class="fname">' + esc(f) + '</div>' + '<div class="tiny muted">' + esc(line) + '</div></div>' + (key ? chip(itemValue(r, key), true) : dots(r)) + IC.chev + '</div>' + '</button>';
+  }).join('');
+  return '<div class="wrap">' + banner + cards + '</div>';
+}
+function viewItems() {
+  var row = rowOf(st.b, st.f);
+  var list = BY_BUILDING[String(st.b)] || [];
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) if (list[i][1] === st.f) {
+    idx = i;
+    break;
+  }
+  var prev = idx > 0 ? list[idx - 1] : null;
+  var next = idx > -1 && idx < list.length - 1 ? list[idx + 1] : null;
+  if (!row) return '<div class="wrap"><div class="nobox">مفيش بيانات للدور ده.</div></div>';
+  var items = COLS.map(function (c, i) {
+    var it = ITEMS[i];
+    var v = String(row[2 + i] || '');
+    var k = statusOf(v);
+    return '<div class="icard ' + k + (st.focus === 'it_' + c ? ' focus' : '') + '" id="it_' + c + '">' + '<div class="ihead"><div class="iname">' + esc(it.n) + '</div>' + chip(v) + '</div>' + '<div class="tiny muted">' + ST_NOTE[k] + '</div>' + '</div>';
+  }).join('');
+  var nav = '<div class="fnav">' + (prev ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx - 1) + ')">' + IC.next + ' الدور اللي فوق</button>' : '<span></span>') + (next ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx + 1) + ')">الدور اللي تحت ' + IC.prev + '</button>' : '<span></span>') + '</div>';
+  return '<div class="wrap">' + items + legend() + nav + '</div>';
+}
+function legend() {
+  return '<div class="legend">' + '<span><i class="dot done"></i>تم</span>' + '<span><i class="dot wip"></i>جاري</span>' + '<span><i class="dot late"></i>«-» لسه ما اتعملش</span>' + '<span><i class="dot empty"></i>لم يبدأ (مفيش بيانات)</span>' + '</div>';
+}
+
+/* ====================== البحث ====================== */
+function buildingMatches(q) {
+  var nq = norm(q).replace(/^عماره\s*/, '');
+  if (!/^[0-9]+$/.test(nq)) return [];
+  return BUILDINGS.filter(function (b) {
+    return b.indexOf(nq) === 0 || b === nq;
+  });
+}
+function floorMatches(tk) {
+  var out = [];
+  BUILDINGS.forEach(function (b) {
+    (BY_BUILDING[b] || []).forEach(function (r) {
+      var hay = norm('عماره ' + b + ' ' + r[1] + ' ' + r[1]);
+      if (tk.every(function (t) {
+        return hay.indexOf(t) > -1;
+      })) out.push(r);
+    });
+  });
+  return out;
+}
+function itemMatches(tk) {
+  return ITEMS.filter(function (it) {
+    var hay = norm(it.n + ' ' + it.s);
+    return tk.every(function (t) {
+      return hay.indexOf(t) > -1;
+    });
+  });
+}
+function viewSearch() {
+  var q = st.q.trim();
+  var tk = tokens(q);
+  var out = [];
+  var bm = buildingMatches(q);
+  if (bm.length) {
+    out.push('<div class="sgroup">عمارات · ' + bm.length + '</div>');
+    out.push(bm.map(function (b) {
+      var s = buildingStats(b);
+      return '<button class="srow" onclick="openBuilding(\'' + b + '\')">' + '<div class="sic">' + IC.build + '</div>' + '<div class="sinfo"><div class="sname">عمارة ' + b + '</div>' + '<div class="tiny muted">' + s.floors + ' أدوار · تسليم ' + s.handoverDone + ' من ' + s.floors + '</div></div>' + IC.chev + '</button>';
+    }).join(''));
+  }
+  /* لو البحث رقم عمارة بس، نعرض العمارة وبس؛ الأدوار بتظهر لما تكتب دور أو رقم + دور */
+  var digitsOnly = /^[0-9]+$/.test(norm(q).replace(/^عماره\s*/, ''));
+  var fm = tk.length && !digitsOnly ? floorMatches(tk) : [];
+  if (fm.length) {
+    out.push('<div class="sgroup">أدوار · ' + fm.length + '</div>');
+    out.push(fm.map(function (r) {
+      return '<button class="srow" onclick="openFloorAt(\'' + r[0] + '\',' + floorIndex(r[0], r[1]) + ')">' + '<div class="sic">' + IC.floor + '</div>' + '<div class="sinfo"><div class="sname">عمارة ' + r[0] + ' · ' + esc(r[1]) + '</div>' + '<div class="tiny muted">تم ' + floorStats(r).done + ' من ' + COLS.length + ' بنود</div></div>' + dots(r) + IC.chev + '</button>';
+    }).join(''));
+  }
+  var im = tk.length && !digitsOnly ? itemMatches(tk) : [];
+  if (im.length) {
+    im.forEach(function (it) {
+      out.push('<div class="sgroup">' + esc(it.n) + ' · ' + BUILDINGS.length + ' عمارة</div>');
+      out.push(BUILDINGS.map(function (b) {
+        return '<button class="srow" onclick="openBuildingFiltered(\'' + b + '\',\'' + it.k + '\')">' + '<div class="sic">' + IC.item + '</div>' + '<div class="sinfo"><div class="sname">عمارة ' + b + '</div>' + '<div class="tiny muted">' + esc(itemCountsLine(b, it.k)) + '</div></div>' + IC.chev + '</button>';
+      }).join(''));
+    });
+  }
+  if (!out.length) {
+    return '<div class="wrap"><div class="nobox">مفيش نتايج لـ «' + esc(q) + '».<br><span class="tiny">جرّب رقم عمارة (159)، أو دور (التالت)، أو بند (بؤج، تسليم).</span></div></div>';
+  }
+  return '<div class="wrap">' + out.join('') + '</div>';
+}
+
+/* ====================== التنقل ====================== */
+function onSearch(v) {
+  st.q = v || '';
+  var qx = document.getElementById('qx');
+  if (qx) qx.style.display = st.q ? 'flex' : 'none';
+  try {
+    paintBody();
+  } catch (e) {
+    showFatal(e, 'search');
+  }
+}
+function clearSearch() {
+  st.q = '';
+  st.focus = null;
+  var inp = document.getElementById('q');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  paintHeader();
+  paintBody();
+}
+function openBuilding(b) {
+  st.screen = 'floors';
+  st.b = String(b);
+  st.f = null;
+  st.q = '';
+  st.focus = null;
+  st.filter = null;
+  st.backQ = '';
+  render();
+  window.scrollTo(0, 0);
+}
+function openBuildingFiltered(b, key) {
+  st.screen = 'floors';
+  st.b = String(b);
+  st.f = null;
+  st.filter = key;
+  st.backQ = st.q;
+  st.q = '';
+  st.focus = null;
+  render();
+  window.scrollTo(0, 0);
+}
+function clearFilter() {
+  st.filter = null;
+  st.focus = null;
+  st.screen = 'buildings';
+  st.b = null;
+  st.q = st.backQ || '';
+  st.backQ = '';
+  render();
+  window.scrollTo(0, 0);
+}
+function openFloorAt(b, i, focusKey) {
+  var list = BY_BUILDING[String(b)] || [];
+  var row = list[Number(i)];
+  if (!row) return;
+  st.screen = 'items';
+  st.b = String(b);
+  st.f = String(row[1]);
+  st.q = '';
+  st.focus = focusKey ? 'it_' + focusKey : null;
+  render();
+  if (!st.focus) window.scrollTo(0, 0);
+}
+function back() {
+  if (st.screen === 'assistant') {
+    st.screen = 'buildings';
+    st.q = '';
+    st.prevScreen = null;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (st.screen === 'items') {
+    st.screen = 'floors';
+    st.f = null;
+    st.focus = null;
+  } else if (st.screen === 'floors' && st.prevScreen === 'assistant') {
+    st.screen = 'assistant';
+    st.prevScreen = null;
+    st.filter = null;
+    st.b = null;
+    st.f = null;
+    render();
+    scrollChat();
+    return;
+  } else if (st.screen === 'floors') {
+    st.screen = 'buildings';
+    st.b = null;
+    st.focus = null;
+    st.filter = null;
+    st.q = st.backQ || '';
+    st.backQ = '';
+  } else {
+    st.q = '';
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ====================== أيقونات ====================== */
+var IC = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  search: '<svg class="sic-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20V7l5-3 5 3v13"/><path d="M10 10h.01M14 10h.01M10 13.5h.01M14 13.5h.01"/></svg>',
+  floor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>',
+  item: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>'
+};
+
+/* ====================== بانر الأخطاء ====================== */
+function showFatal(err, where) {
+  try {
+    var msg = 'خطأ غير معروف';
+    if (err) msg = err.message || String(err);
+    var box = document.getElementById('errbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'errbox';
+      box.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#B3261E;color:#fff;' + 'font:700 13px/1.6 Tahoma,Arial,sans-serif;padding:12px 14px;direction:rtl;text-align:right;' + 'max-height:45%;overflow:auto');
+      box.onclick = function () {
+        box.style.display = 'none';
+      };
+      document.body.appendChild(box);
+    }
+    box.style.display = 'block';
+    box.textContent = 'حصل خطأ في التطبيق: ' + msg + (where ? ' ، في: ' + where : '') + ' . دوس على الشريط ده تقفله.';
+  } catch (e) {}
+}
+window.onerror = function (msg, src, line, col, err) {
+  showFatal(err || msg, 'سطر ' + line);
+  return false;
+};
+window.addEventListener('unhandledrejection', function (ev) {
+  showFatal(ev && ev.reason ? ev.reason : 'وعد مرفوض', 'وعد');
+});
+
+/* ====================== المساعد الشخصي (منطق محلي، مش موديل AI) ====================== */
+var SYN_RAW = {
+  concrete_col: ['خرسانة الأعمدة', 'خرسانة أعمدة', 'أعمدة', 'عمود', 'صب الأعمدة', 'أعمده', 'اعمدة'],
+  concrete_slab: ['خرسانة السقف', 'سقف', 'أسقف', 'صب السقف', 'بلاطة السقف', 'السقف'],
+  quality: ['أعمال الجودة', 'جودة', 'الجودة', 'اختبارات الجودة'],
+  qad: ['قد المباني', 'قد المبنى', 'القد', 'قد'],
+  handover: ['تسليم مباني', 'تسليم المبنى', 'تسليم', 'مباني', 'المباني'],
+  foundation: ['صرف تكييف وتأسيس كهرباء حوائط', 'كهرباء حوائط', 'كهربا حوائط', 'تأسيس كهرباء', 'صرف التكييف', 'تأسيس', 'تاسيس', 'صرف', 'تكييف', 'مواسير التكييف'],
+  bogs: ['طرطشة وبؤج', 'طرطشة', 'بؤج', 'طرطشه', 'بوج', 'الطرطشة', 'البؤج', 'طرطشه وبؤج'],
+  closure: ['تقفيل كهرباء سقف وحوائط', 'تقفيل الكهرباء', 'كهرباء السقف', 'تقفيل', 'كهرباء', 'كهربا'],
+  mlo_ceiling: ['ملو بياض محارة للسقف', 'ملو بياض محارة السقف', 'ملو السقف', 'ملو سقف', 'ملو محارة السقف'],
+  mlo_walls: ['ملو بياض محارة الحوائط', 'ملو بياض محارة للحوائط', 'ملو الحوائط', 'ملو حوائط', 'ملو محارة الحوائط', 'ملو الحيطان', 'ملو الحيطة'],
+  plaster: ['بواد المحارة', 'بواد محارة', 'بواد المحاره', 'بياض محارة', 'محارة وملو', 'المحارة والملو', 'بواد', 'المحارة', 'محارة', 'محاره', 'المحاره', 'بياض', 'البياض', 'ملو', 'الملو'],
+  concrete: ['خرسانة الأعمدة والسقف', 'خرسانة وسقف', 'أعمدة وسقف', 'اعمده وسقف', 'الأعمدة والسقف', 'الاعمدة والسقف', 'الخرسانة', 'خرسانة', 'خرسانه']
+};
+var SYN = [];
+Object.keys(SYN_RAW).forEach(function (k) {
+  SYN_RAW[k].forEach(function (w) {
+    return SYN.push({
+      k: k,
+      p: norm(w)
+    });
+  });
+});
+SYN.sort(function (a, b) {
+  return b.p.length - a.p.length;
+});
+var INTENT = {
+  done: ['منتهية', 'المنتهية', 'منتهيه', 'منتهي', 'خلص', 'خالص', 'مكتمل', 'اكتمل', 'اللي خلص', 'تم', 'تمت'],
+  wip: ['جاري', 'الجاري', 'شغال', 'شغالة', 'الشغالة', 'شغاله', 'بيتعمل', 'شغالين', 'قيد التنفيذ'],
+  late: ['لسه', 'اللي لسه', 'متأخر', 'متاخر', 'متعملش', 'مش متعمل', 'ما اتعملش', 'فاضي'],
+  none: ['ما بدأش', 'مبدأش', 'مبداش', 'لم يبدا', 'لم يبدأ', 'لسه ما بدا', 'لسه ما بدأ', 'مبدأ']
+};
+function lev(a, b) {
+  if (a === b) return 0;
+  var m = a.length,
+    n = b.length;
+  if (!m || !n) return m || n;
+  var prev = [],
+    cur = [],
+    i,
+    j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur.slice();
+  }
+  return prev[n];
+}
+function detectItem(qn) {
+  var words = qn.split(' ');
+  for (var i = 0; i < SYN.length; i++) {
+    var p = SYN[i].p;
+    if (p.length <= 3) {
+      if (words.indexOf(p) > -1) return SYN[i].k;
+    } else if (qn.indexOf(p) > -1) return SYN[i].k;
+  }
+  /* مطابقة تقريبية للكلمات الطويلة (غلطة حرف) */
+  var toks = qn.split(' ').filter(function (t) {
+    return t.length >= 4;
+  });
+  for (var t = 0; t < toks.length; t++) {
+    for (var _i = 0; _i < SYN.length; _i++) {
+      if (SYN[_i].p.indexOf(' ') === -1 && lev(toks[t], SYN[_i].p) <= 1) return SYN[_i].k;
+    }
+  }
+  return null;
+}
+function detectIntent(qn) {
+  var order = ['none', 'done', 'wip', 'late'];
+  for (var o = 0; o < order.length; o++) {
+    var list = INTENT[order[o]];
+    for (var i = 0; i < list.length; i++) if (qn.indexOf(norm(list[i])) > -1) return order[o];
+  }
+  return null;
+}
+function detectBuilding(qn) {
+  var m = qn.match(/(^|\s)([0-9]{3})(\s|$)/);
+  if (!m) return null;
+  return BUILDINGS.indexOf(m[2]) > -1 ? m[2] : 'X';
+}
+function detectFloor(qn) {
+  var tk = qn.split(' ');
+  for (var i = 0; i < tk.length; i++) {
+    var t = FLOOR_ALIAS[tk[i]] || tk[i];
+    for (var b = 0; b < BUILDINGS.length; b++) {
+      var list = BY_BUILDING[BUILDINGS[b]];
+      for (var j = 0; j < list.length; j++) {
+        if (norm(list[j][1]).indexOf(t) > -1 && t.length >= 3) return list[j][1];
+      }
+    }
+  }
+  return null;
+}
+/* ===== مجموعات بنود: «المحارة» = طرطشة وبؤج + ملو السقف + ملو الحوائط ===== */
+var GROUPS = [{
+  k: 'plaster',
+  n: 'المحارة والملو',
+  keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
+}, {
+  k: 'concrete',
+  n: 'الخرسانة',
+  keys: ['concrete_col', 'concrete_slab']
+}];
+function groupOf(k) {
+  for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].k === k) return GROUPS[i];
+  return null;
+}
+function keysOf(k) {
+  var g = groupOf(k);
+  return g ? g.keys : [k];
+}
+function nameOf(k) {
+  var g = groupOf(k);
+  return g ? g.n : itemName(k);
+}
+var pendingReport = null;
+var FLOOR_DISP = {
+  'الاول': 'الأول'
+};
+function floorLabel(f) {
+  if (f === 'البدروم') return 'البدروم';
+  return 'الدور ' + (FLOOR_DISP[f] || f);
+}
+function stWord(k) {
+  if (k === 'done') return 'تم';
+  if (k === 'wip') return 'جاري';
+  return 'لم يبدأ';
+}
+function zeroCounts() {
+  return {
+    done: 0,
+    wip: 0,
+    late: 0,
+    empty: 0
+  };
+}
+function notStarted(c) {
+  return c.late + c.empty;
+}
+function totalLine(prefix, c) {
+  return prefix + 'تم ' + c.done + ' · جاري ' + c.wip + ' · لم يبدأ ' + notStarted(c);
+}
+/* بلوك بند + عمارة: كل دور في سطر + إجمالي العمارة */
+function blockFor(b, key) {
+  var rows = BY_BUILDING[String(b)] || [];
+  var lines = ['عمارة ' + b + ' — ' + itemName(key)];
+  var c = zeroCounts();
+  rows.forEach(function (r) {
+    var k = statusOf(itemValue(r, key));
+    c[k]++;
+    lines.push(floorLabel(r[1]) + ': ' + stWord(k));
+  });
+  lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
+  return lines;
+}
+/* إجمالي بند على مستوى الشيت كله */
+function sheetCounts(key) {
+  var c = zeroCounts();
+  var i = COLS.indexOf(key);
+  DATA.forEach(function (r) {
+    c[statusOf(String(r[2 + i] || ''))]++;
+  });
+  return c;
+}
+/* البيان التفصيلي: عمارة واحدة، كل دور في سطر، وإجمالي العمارة والإجمالي الكلي */
+function reportFor(b, key) {
+  var rows = BY_BUILDING[String(b)] || [];
+  var lines = [];
+  if (!key) {
+    lines.push('عمارة ' + b);
+    var c = zeroCounts();
+    rows.forEach(function (r) {
+      var s = floorStats(r);
+      c.done += s.done;
+      c.wip += s.wip;
+      c.late += s.late;
+      c.empty += s.empty;
+      lines.push(floorLabel(r[1]) + ': تم ' + s.done + ' · جاري ' + s.wip + ' · لم يبدأ ' + (s.late + s.empty));
+    });
+    lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
+    var g = zeroCounts();
+    DATA.forEach(function (r) {
+      COLS.forEach(function (cc, i) {
+        g[statusOf(String(r[2 + i] || ''))]++;
+      });
+    });
+    lines.push(totalLine('الإجمالي في كل العمارات: ', g));
+    return lines;
+  }
+  var ks = keysOf(key);
+  ks.forEach(function (kk) {
+    blockFor(b, kk).forEach(function (l) {
+      return lines.push(l);
+    });
+  });
+  if (ks.length > 1) {
+    lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
+    ks.forEach(function (kk) {
+      lines.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+    });
+  } else {
+    lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
+  }
+  return lines;
+}
+
+/* ====================== تقرير المشروع + التفصيل ====================== */
+var PROJ = {
+  concrete: {
+    label: 'خرسانة المشروع',
+    keys: ['concrete_col', 'concrete_slab']
+  },
+  plaster: {
+    label: 'بياض المحارة',
+    keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
+  }
+};
+var PL_SHORT = {
+  bogs: 'طرطشة وبؤج',
+  mlo_ceiling: 'ملو أسقف',
+  mlo_walls: 'ملو حوائط'
+};
+var PL_KEYS = ['bogs', 'mlo_ceiling', 'mlo_walls'];
+var pendingDetail = null; /* { g:'concrete'|'plaster', keys:[...] } */
+var lastProjGroup = null;
+function projGroupOf(key) {
+  if (!key) return null;
+  if (key === 'concrete' || key === 'concrete_col' || key === 'concrete_slab') return 'concrete';
+  if (key === 'plaster' || PL_KEYS.indexOf(key) > -1) return 'plaster';
+  return null;
+}
+function projKeys(g, key) {
+  if (g === 'concrete') return key === 'concrete_col' || key === 'concrete_slab' ? [key] : PROJ.concrete.keys;
+  if (g === 'plaster') return PL_KEYS;
+  return [];
+}
+function projShortName(k) {
+  if (k === 'concrete_col') return 'الأعمدة';
+  if (k === 'concrete_slab') return 'السقف';
+  return PL_SHORT[k] || itemName(k);
+}
+/* تقرير على مستوى المشروع: اتنفذ / لسه */
+function projReport(g, keys) {
+  var lines = [];
+  lines.push('تقرير ' + PROJ[g].label + ' — ' + DATA.length + ' دور في ' + BUILDINGS.length + ' عمارة');
+  keys.forEach(function (k) {
+    var c = sheetCounts(k);
+    var rest = c.wip + c.late + c.empty;
+    lines.push(projShortName(k) + ': تم ' + c.done + ' · لسه ' + rest + ' (جاري ' + c.wip + ' · لم يبدأ ' + (c.late + c.empty) + ')');
+  });
+  if (g === 'concrete') lines.push('كل دور بيتحسب عمود واحد وسقف واحد.');
+  lines.push('اكتب «التفصيل» لو عايز تعرف الأدوار بالاسم.');
+  return lines;
+}
+/* التفصيل: عمارة عمارة، والدور في سطر، من غير أرقام */
+function projDetail(g, keys, mode) {
+  var out = [];
+  keys.forEach(function (k) {
+    out.push(itemName(k) + ' — ' + (mode === 'done' ? 'تم' : 'لسه'));
+    var any = false;
+    BUILDINGS.forEach(function (b) {
+      var picks = [];
+      (BY_BUILDING[String(b)] || []).forEach(function (r) {
+        var st = statusOf(itemValue(r, k));
+        if (mode === 'done' && st === 'done') picks.push(floorLabel(r[1]));
+        if (mode === 'rest' && st !== 'done') picks.push(floorLabel(r[1]));
+      });
+      if (picks.length) {
+        any = true;
+        out.push('عمارة ' + b);
+        picks.forEach(function (x) {
+          return out.push(x);
+        });
+      }
+    });
+    if (!any) out.push(mode === 'done' ? 'مفيش دور متسجل عليه تم.' : 'كل الأدوار متسجل عليها تم.');
+  });
+  return out;
+}
+/* وصف حالة المحارة في الدور: إيه اللي شغال / إيه اللي خلص */
+function plasterLine(r) {
+  var done = [],
+    wip = [],
+    rest = [];
+  PL_KEYS.forEach(function (k) {
+    var st = statusOf(itemValue(r, k));
+    if (st === 'done') done.push(PL_SHORT[k]);else if (st === 'wip') wip.push(PL_SHORT[k]);else rest.push(PL_SHORT[k]);
+  });
+  var s = '';
+  if (done.length) s = 'خلص ' + done.join(' و');
+  if (wip.length) s = (s ? s + ' · ' : '') + 'شغال ' + wip.join(' و');
+  if (!s) return 'لسه ما بدأش';
+  if (rest.length) s += ' · لسه ' + rest.join(' و');
+  return s;
+}
+function plasterDetail(mode) {
+  var out = ['بياض المحارة — ' + (mode === 'done' ? 'تم' : 'لسه')];
+  var any = false;
+  BUILDINGS.forEach(function (b) {
+    var picks = [];
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var sts = PL_KEYS.map(function (k) {
+        return statusOf(itemValue(r, k));
+      });
+      var anyDone = sts.indexOf('done') > -1;
+      var allDone = sts.join(',') === 'done,done,done';
+      if (mode === 'done' && anyDone) picks.push(floorLabel(r[1]) + ' — ' + plasterLine(r));
+      if (mode === 'rest' && !allDone) picks.push(floorLabel(r[1]) + ' — ' + plasterLine(r));
+    });
+    if (picks.length) {
+      any = true;
+      out.push('عمارة ' + b);
+      picks.forEach(function (x) {
+        return out.push(x);
+      });
+    }
+  });
+  if (!any) out.push(mode === 'done' ? 'مفيش دور اتسجل عليه تم.' : 'كل الأدوار خلصت.');
+  return out;
+}
+
+/* ===== تقرير كهرباء الأدوار المفتوحة =====
+   قاعدة الأهلية: الدور يبقى «مطلوب» لما الشرط اللي قبله يخلص:
+   تسليم مباني = تم  → تأسيس كهرباء حوائط مطلوب
+   طرطشة وبؤج   = تم  → تقفيل كهرباء سقف وحوائط مطلوب
+   ولو الكهرباء نفسها «تم» يبقى الدور مقفول ومش بيظهر. */
+var ELEC_SECTIONS = [{
+  k: 'foundation',
+  gate: 'handover',
+  n: 'تأسيس كهرباء حوائط'
+}, {
+  k: 'closure',
+  gate: 'bogs',
+  n: 'تقفيل كهرباء سقف وحوائط'
+}];
+function elecReport() {
+  var lines = ['تقرير كهرباء الأدوار المفتوحة'];
+  var tOpen = 0,
+    tWip = 0,
+    tRest = 0;
+  ELEC_SECTIONS.forEach(function (sec) {
+    var body = [];
+    var open = 0,
+      wip = 0,
+      rest = 0;
+    BUILDINGS.forEach(function (b) {
+      var picks = [];
+      (BY_BUILDING[String(b)] || []).forEach(function (r) {
+        if (statusOf(itemValue(r, sec.gate)) !== 'done') return;
+        var st = statusOf(itemValue(r, sec.k));
+        if (st === 'done') return;
+        open++;
+        if (st === 'wip') {
+          wip++;
+          picks.push(floorLabel(r[1]) + ' — جاري');
+        } else {
+          rest++;
+          picks.push(floorLabel(r[1]) + ' — لسه ما بدأش');
+        }
+      });
+      if (picks.length) {
+        body.push('عمارة ' + b);
+        picks.forEach(function (x) {
+          return body.push(x);
+        });
+      }
+    });
+    lines.push(sec.n);
+    if (!body.length) lines.push('مفيش أدوار مفتوحة.');
+    body.forEach(function (l) {
+      return lines.push(l);
+    });
+    lines.push('إجمالي ' + sec.n + ': ' + open + ' دور مفتوح (جاري ' + wip + ' · لسه ما بدأش ' + rest + ')');
+    tOpen += open;
+    tWip += wip;
+    tRest += rest;
+  });
+  lines.push('الإجمالي: ' + tOpen + ' دور مفتوح (جاري ' + tWip + ' · لسه ما بدأش ' + tRest + ')');
+  return lines;
+}
+
+/* ===== بيان أعمال الجودة (الأدوار الجارية) ===== */
+function qualityReport() {
+  var lines = ['بيان أعمال الجودة — الأدوار الجارية'];
+  var total = 0;
+  BUILDINGS.forEach(function (b) {
+    var picks = [];
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      if (statusOf(itemValue(r, 'quality')) === 'wip') picks.push(floorLabel(r[1]) + ' — جاري');
+    });
+    if (picks.length) {
+      total += picks.length;
+      lines.push('عمارة ' + b);
+      picks.forEach(function (x) {
+        return lines.push(x);
+      });
+    }
+  });
+  if (!total) lines.push('مفيش أدوار جارية في أعمال الجودة.');
+  lines.push('إجمالي جاري: ' + total);
+  return lines;
+}
+/* ===== بيان أعمال المباني (قد المباني + تسليم مباني) ===== */
+function masonryReport() {
+  var lines = ['بيان أعمال المباني'];
+  var wip = 0,
+    done = 0;
+  BUILDINGS.forEach(function (b) {
+    var picks = [];
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var qs = statusOf(itemValue(r, 'qad'));
+      var hs = statusOf(itemValue(r, 'handover'));
+      if (hs === 'done') {
+        done++;
+        picks.push(floorLabel(r[1]) + ' — تم');
+      } else if (qs === 'done' || qs === 'wip' || hs === 'wip') {
+        wip++;
+        picks.push(floorLabel(r[1]) + ' — جاري');
+      }
+    });
+    if (picks.length) {
+      lines.push('عمارة ' + b);
+      picks.forEach(function (x) {
+        return lines.push(x);
+      });
+    }
+  });
+  if (!done && !wip) lines.push('مفيش أدوار فيها شغل مباني.');
+  lines.push('إجمالي جاري: ' + wip);
+  lines.push('إجمالي ما تم تنفيذه: ' + done);
+  return lines;
+}
+function uniq(a) {
+  var o = [];
+  a.forEach(function (x) {
+    if (o.indexOf(x) < 0) o.push(x);
+  });
+  return o;
+}
+function answer(raw) {
+  var rawq = norm(raw);
+  /* كلمة «بيان/تفصيلي» بتتشال قبل فهم البند، عشان متتلخبطش مع «بياض» */
+  var wantReport = rawq.indexOf('بيان') > -1 || rawq.indexOf('تفصيلي') > -1;
+  var qn = wantReport ? rawq.replace(/بيان|تفصيلي|تفصيل/g, ' ').replace(/\s+/g, ' ').trim() : rawq;
+  var key = detectItem(qn);
+  var b = detectBuilding(qn);
+  var f = detectFloor(qn);
+  var intent = detectIntent(qn);
+  var chips = [];
+
+  /* ===== تقرير كهرباء الأدوار المفتوحة ===== */
+  var elecAsk = rawq.indexOf('كهرب') > -1 || rawq.indexOf('مفتوح') > -1;
+  var elecB = detectBuilding(rawq);
+  var elecF = detectFloor(rawq);
+  if (elecAsk && !elecB && !elecF) {
+    return {
+      lines: elecReport(),
+      chips: [{
+        t: 'تقرير خرسانة المشروع',
+        q: 'تقرير خرسانة المشروع'
+      }, {
+        t: 'تقرير بياض المحارة',
+        q: 'تقرير بياض المحارة'
+      }]
+    };
+  }
+
+  /* ===== بيان أعمال الجودة / أعمال المباني ===== */
+  var qKey2 = detectItem(rawq);
+  if (!elecB && !elecF) {
+    if (qKey2 === 'quality') {
+      return {
+        lines: qualityReport(),
+        chips: [{
+          t: 'بيان أعمال المباني',
+          q: 'بيان أعمال المباني'
+        }, {
+          t: 'تقرير كهرباء الأدوار المفتوحة',
+          q: 'تقرير كهرباء الأدوار المفتوحة'
+        }]
+      };
+    }
+    if (qKey2 === 'qad' || qKey2 === 'handover') {
+      return {
+        lines: masonryReport(),
+        chips: [{
+          t: 'بيان أعمال الجودة',
+          q: 'بيان أعمال الجودة'
+        }, {
+          t: 'تقرير كهرباء الأدوار المفتوحة',
+          q: 'تقرير كهرباء الأدوار المفتوحة'
+        }]
+      };
+    }
+  }
+
+  /* ===== تقرير المشروع + التفصيل ===== */
+  var pKey = detectItem(rawq);
+  var pB = detectBuilding(rawq);
+  var pG = projGroupOf(pKey);
+  var asksDetail = rawq.indexOf('تفصيل') > -1 && rawq.indexOf('بيان') < 0;
+  var asksProj = rawq.indexOf('المشروع') > -1 || rawq.indexOf('تقرير') > -1;
+  var pickDone = rawq.indexOf('تم') > -1 || rawq.indexOf('انجاز') > -1;
+  var pickRest = rawq.indexOf('لسه') > -1;
+  if (pendingDetail && !pB && (pickDone || pickRest)) {
+    var mode = pickDone ? 'done' : 'rest';
+    var lines = pendingDetail.g === 'plaster' ? plasterDetail(mode) : projDetail(pendingDetail.g, pendingDetail.keys, mode);
+    return {
+      lines: lines,
+      chips: [{
+        t: mode === 'done' ? 'اللي لسه' : 'اللي تم إنجازه',
+        q: mode === 'done' ? 'لسه' : 'تم إنجازه'
+      }]
+    };
+  }
+  if (asksDetail && !pB && (pG || lastProjGroup)) {
+    var g = pG || lastProjGroup;
+    lastProjGroup = g;
+    pendingDetail = {
+      g: g,
+      keys: projKeys(g, pKey)
+    };
+    return {
+      lines: ['عايز اللي تم إنجازه ولا اللي لسه؟'],
+      chips: [{
+        t: 'اللي تم إنجازه',
+        q: 'تم إنجازه'
+      }, {
+        t: 'اللي لسه',
+        q: 'لسه'
+      }]
+    };
+  }
+  if ((asksDetail || asksProj) && !pB && !pG && !lastProjGroup) {
+    return {
+      lines: ['تقصد تقرير إيه؟ خرسانة المشروع ولا بياض المحارة؟'],
+      chips: [{
+        t: 'خرسانة المشروع',
+        q: 'تقرير خرسانة المشروع'
+      }, {
+        t: 'بياض المحارة',
+        q: 'تقرير بياض المحارة'
+      }]
+    };
+  }
+  if (asksProj && !pB && (pG || lastProjGroup)) {
+    var _g = pG || lastProjGroup;
+    lastProjGroup = _g;
+    pendingDetail = null;
+    return {
+      lines: projReport(_g, projKeys(_g, pKey)),
+      chips: [{
+        t: 'التفصيل',
+        q: 'التفصيل ' + PROJ[_g].label
+      }]
+    };
+  }
+  pendingDetail = null;
+  if (b === 'X') {
+    return {
+      lines: ['مفيش عمارة بالرقم ده. العمارات من 152 لـ 167.'],
+      chips: []
+    };
+  }
+
+  /* استكمال طلب «بيان تفصيلي» بعد سؤال «عمارة كام؟» */
+  if (pendingReport && b && (!key || key === pendingReport.key)) {
+    var pk = key || pendingReport.key;
+    pendingReport = null;
+    return {
+      lines: reportFor(b, pk),
+      chips: [{
+        t: 'افتح العمارة',
+        open: {
+          b: b,
+          k: null
+        }
+      }]
+    };
+  }
+  pendingReport = null;
+
+  /* بيان تفصيلي */
+  if (wantReport) {
+    if (!b) {
+      pendingReport = {
+        key: key || null
+      };
+      return {
+        lines: ['عمارة كام؟'],
+        chips: []
+      };
+    }
+    return {
+      lines: reportFor(b, key),
+      chips: [{
+        t: 'افتح العمارة',
+        open: {
+          b: b,
+          k: null
+        }
+      }]
+    };
+  }
+
+  /* بند (أو مجموعة) + عمارة: دور بدور + إجمالي العمارة + الإجمالي في كل العمارات */
+  if (key && b) {
+    var ks = keysOf(key);
+    var _lines = [];
+    ks.forEach(function (kk) {
+      blockFor(b, kk).forEach(function (l) {
+        return _lines.push(l);
+      });
+    });
+    if (ks.length > 1) {
+      _lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
+      ks.forEach(function (kk) {
+        _lines.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+      });
+    } else {
+      _lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
+    }
+    chips.push({
+      t: 'افتح الأدوار',
+      open: {
+        b: b,
+        k: ks.length === 1 ? ks[0] : null
+      }
+    });
+    chips.push({
+      t: 'بيان تفصيلي',
+      q: 'بيان تفصيلي ' + nameOf(key) + ' في عمارة ' + b
+    });
+    return {
+      lines: _lines,
+      chips: chips
+    };
+  }
+
+  /* بند + دور من غير عمارة: الدور ده بس، عمارة عمارة */
+  if (key && f && !b) {
+    var _ks = keysOf(key);
+    var _lines2 = [];
+    _ks.forEach(function (kk) {
+      var parts = [];
+      BUILDINGS.forEach(function (bb) {
+        var r = rowOf(bb, f);
+        if (!r) return;
+        parts.push('عمارة ' + bb + ': ' + stWord(statusOf(itemValue(r, kk))));
+      });
+      if (!parts.length) return;
+      _lines2.push((_ks.length > 1 ? itemName(kk) + ' — ' : nameOf(key) + ' — ') + floorLabel(f) + ':');
+      parts.forEach(function (p) {
+        return _lines2.push(p);
+      });
+    });
+    if (!_lines2.length) return {
+      lines: ['مفيش دور بالاسم ده.'],
+      chips: []
+    };
+    return {
+      lines: _lines2,
+      chips: []
+    };
+  }
+
+  /* بند على مستوى الشيت كله */
+  if (key) {
+    var _ks2 = keysOf(key);
+    var _lines3 = [];
+    var withData = [];
+    BUILDINGS.forEach(function (bb) {
+      _ks2.forEach(function (kk) {
+        var rec = BY_BUILDING[bb] || [];
+        rec.forEach(function (r) {
+          var k = statusOf(itemValue(r, kk));
+          if ((k === 'done' || k === 'wip') && withData.indexOf(bb) < 0) withData.push(bb);
+        });
+      });
+    });
+    if (_ks2.length > 1) {
+      _lines3.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
+      _ks2.forEach(function (kk) {
+        _lines3.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+      });
+    } else {
+      _lines3.push(totalLine(itemName(_ks2[0]) + ' — الإجمالي في كل العمارات: ', sheetCounts(_ks2[0])));
+    }
+    withData.slice(0, 3).forEach(function (bb) {
+      return chips.push({
+        t: 'عمارة ' + bb,
+        q: nameOf(key) + ' في ' + bb
+      });
+    });
+    return {
+      lines: _lines3,
+      chips: chips
+    };
+  }
+
+  /* عمارة + دور: بنود الدور ده بس */
+  if (b && f) {
+    var row = rowOf(b, f);
+    if (!row) return {
+      lines: ['مفيش دور بالاسم ده في عمارة ' + b + '.'],
+      chips: []
+    };
+    var _lines4 = ['عمارة ' + b + ' — ' + floorLabel(f)];
+    var c = zeroCounts();
+    ITEMS.forEach(function (it, i) {
+      var k = statusOf(String(row[2 + i] || ''));
+      c[k]++;
+      _lines4.push(it.n + ': ' + stWord(k));
+    });
+    _lines4.push(totalLine('إجمالي الدور: ', c));
+    chips.push({
+      t: 'افتح العمارة',
+      open: {
+        b: b,
+        k: null
+      }
+    });
+    return {
+      lines: _lines4,
+      chips: chips
+    };
+  }
+
+  /* عمارة + حالة */
+  if (b && intent) {
+    var rows = [];
+    if (intent === 'done' || intent === 'wip') {
+      ITEMS.forEach(function (it) {
+        var c = itemCounts(b, it.k);
+        if (c[intent]) rows.push(it.n + ': ' + c[intent]);
+      });
+      var w = intent === 'done' ? 'تم' : 'جاري';
+      if (!rows.length) return {
+        lines: ['عمارة ' + b + ': مفيش بنود متسجل عليها «' + w + '».'],
+        chips: [{
+          t: 'افتح العمارة',
+          open: {
+            b: b,
+            k: null
+          }
+        }]
+      };
+      return {
+        lines: ['عمارة ' + b + ' — البنود المتسجل عليها «' + w + '» (عدد الأدوار):', rows.join(' · ')],
+        chips: [{
+          t: 'افتح العمارة',
+          open: {
+            b: b,
+            k: null
+          }
+        }]
+      };
+    }
+    ITEMS.forEach(function (it) {
+      var c = itemCounts(b, it.k);
+      var n = notStarted(c);
+      if (n) rows.push(it.n + ': ' + n);
+    });
+    if (!rows.length) return {
+      lines: ['عمارة ' + b + ': كل البنود فيها بيانات.'],
+      chips: [{
+        t: 'افتح العمارة',
+        open: {
+          b: b,
+          k: null
+        }
+      }]
+    };
+    return {
+      lines: ['عمارة ' + b + ' — البنود اللي فيها أدوار لم تبدأ (عدد الأدوار):', rows.join(' · ')],
+      chips: [{
+        t: 'افتح العمارة',
+        open: {
+          b: b,
+          k: null
+        }
+      }]
+    };
+  }
+
+  /* عمارة بس */
+  if (b) {
+    var s = buildingStats(b);
+    var active = (BY_BUILDING[b] || []).filter(function (r) {
+      return floorStats(r).done + floorStats(r).wip > 0;
+    }).map(function (r) {
+      return r[1];
+    });
+    var _lines5 = [];
+    _lines5.push('عمارة ' + b + ': ' + s.floors + ' أدوار · ' + s.floors * COLS.length + ' بند.');
+    _lines5.push(totalLine('إجمالي عمارة ' + b + ': ', s));
+    if (active.length) _lines5.push('أدوار فيها شغل: ' + active.join('، '));
+    chips.push({
+      t: 'افتح العمارة',
+      open: {
+        b: b,
+        k: null
+      }
+    });
+    chips.push({
+      t: 'بيان تفصيلي',
+      q: 'بيان تفصيلي عمارة ' + b
+    });
+    return {
+      lines: _lines5,
+      chips: chips
+    };
+  }
+
+  /* دور بس */
+  if (f) {
+    var parts = [];
+    BUILDINGS.forEach(function (bb) {
+      var r = rowOf(bb, f);
+      if (!r) return;
+      var s = floorStats(r);
+      parts.push(bb + ': ' + totalLine('', s));
+    });
+    if (!parts.length) return {
+      lines: ['مفيش دور بالاسم ده.'],
+      chips: []
+    };
+    return {
+      lines: [floorLabel(f) + ' في كل العمارات:', parts.join(' · ')],
+      chips: []
+    };
+  }
+
+  /* مش فاهم */
+  var names = ITEMS.map(function (it) {
+    return it.n;
+  }).join('، ');
+  return {
+    lines: ['مش لاقي البند ده في الشيت. البنود اللي عندي: ' + names + '.', 'جرّب: «بؤج في عمارة 156» أو «ملو الحوائط» أو «المحارة في 156».'],
+    chips: [{
+      t: 'بؤج في 156',
+      q: 'بؤج في عمارة 156'
+    }, {
+      t: 'ملو الحوائط',
+      q: 'ملو الحوائط'
+    }, {
+      t: 'المحارة في 156',
+      q: 'المحارة في عمارة 156'
+    }]
+  };
+}
+
+/* ====================== شاشة الشات ====================== */
+var chat = [];
+function chatSeed() {
+  chat = [{
+    who: 'bot',
+    lines: ['أهلاً. اسألني عن أي بند في أي عمارة، وأقولك تم في أنهي أدوار ولسه أنهي أدوار.', 'وتقدر تسألني «تقرير خرسانة المشروع» أو «تقرير بياض المحارة»، وبعدها «التفصيل».'],
+    chips: [{
+      t: 'بيان أعمال الجودة',
+      q: 'بيان أعمال الجودة'
+    }, {
+      t: 'بيان أعمال المباني',
+      q: 'بيان أعمال المباني'
+    }, {
+      t: 'تقرير كهرباء الأدوار المفتوحة',
+      q: 'تقرير كهرباء الأدوار المفتوحة'
+    }, {
+      t: 'تقرير خرسانة المشروع',
+      q: 'تقرير خرسانة المشروع'
+    }, {
+      t: 'تقرير بياض المحارة',
+      q: 'تقرير بياض المحارة'
+    }]
+  }];
+}
+function msgHtml(m) {
+  if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
+  var body = (m.lines || []).map(function (l) {
+    return '<div class="ln">' + esc(l) + '</div>';
+  }).join('');
+  var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
+    return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
+  }).join('') + '</div>' : '';
+  return '<div class="msg bot">' + body + chips + '</div>';
+}
+function viewAssistant() {
+  if (!chat.length) chatSeed();
+  return '<div class="wrap chatwrap">' + chat.map(msgHtml).join('') + '<div class="chatnote">المساعد بيقرا من شيت مريوطس، والبيانات بتتحدث كل مرة التطبيق يتفتح.</div>' + '</div>' + '<div class="cbar">' + '<input id="cq" type="text" autocomplete="off" placeholder="اكتب سؤالك… مثال: المحارة في 156" onkeydown="chatEnter(event)">' + '<button class="csend" onclick="sendChat()" aria-label="ابعت">' + IC.send + '</button>' + '</div>';
+}
+function scrollChat() {
+  try {
+    window.scrollTo(0, document.body.scrollHeight + 400);
+  } catch (e) {}
+}
+function chatEnter(e) {
+  if (!e) return;
+  if (e.key === 'Enter' || e.keyCode === 13) {
+    sendChat();
+    if (e.preventDefault) e.preventDefault();
+  }
+}
+function sendChat() {
+  var el = document.getElementById('cq');
+  var v = el ? String(el.value || '').trim() : '';
+  if (!v) return;
+  chat.push({
+    who: 'me',
+    text: v
+  });
+  var a = answer(v);
+  chat.push({
+    who: 'bot',
+    lines: a.lines,
+    chips: a.chips
+  });
+  paintBody();
+  var e2 = document.getElementById('cq');
+  if (e2) {
+    e2.value = '';
+    e2.focus();
+  }
+  scrollChat();
+}
+function askChip(btn) {
+  var q = btn.getAttribute('data-q') || '';
+  var b = btn.getAttribute('data-b') || '';
+  var k = btn.getAttribute('data-k') || '';
+  if (b) {
+    st.prevScreen = 'assistant';
+    if (k) openBuildingFiltered(b, k);else openBuilding(b);
+    return;
+  }
+  if (q) {
+    chat.push({
+      who: 'me',
+      text: q
+    });
+    var a = answer(q);
+    chat.push({
+      who: 'bot',
+      lines: a.lines,
+      chips: a.chips
+    });
+    paintBody();
+    scrollChat();
+  }
+}
+function openAssistant() {
+  st.screen = 'assistant';
+  st.q = '';
+  st.filter = null;
+  st.prevScreen = null;
+  render();
+  scrollChat();
+}
+bootSheet();
+
+</script>
+</body>
+</html>
