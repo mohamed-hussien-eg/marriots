@@ -9,20 +9,14 @@
   "id": "/marriots/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF7EF",
-  "theme_color": "#FFF7EF",
+  "background_color": "#F8FBFE",
+  "theme_color": "#23415F",
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "icon-48.png",
+      "sizes": "48x48",
+      "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
     },
     {
       "src": "icon-192.png",
@@ -37,7 +31,7 @@
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
