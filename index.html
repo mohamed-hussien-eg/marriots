@@ -152,7 +152,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = 'v14';
+var APP_VERSION = 'v15';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1708,6 +1708,8 @@ function clarify() {
     }]
   };
 }
+/* سياق آخر سؤال — عشان أسئلة المتابعة زي «ومين عدّل فيها وآخر تعديل إمتى» */
+var lastCtx = null;
 /* هل السؤال بيسأل عن تاريخ؟ التواريخ مبتظهرش غير لما يطلبها */
 function wantsDate(qn) {
   var words = ['تاريخ', 'امتي', 'متي', 'اخر تعديل', 'اخر تحديث', 'اتعدل', 'عدل', 'مين عدل', 'وقت'];
@@ -1726,6 +1728,17 @@ function answer(raw) {
   var intent = detectIntent(qn);
   var wantDate = wantsDate(qn);
   var chips = [];
+  /* سؤال متابعة من غير بند ولا عمارة؟ كمّل على سياق آخر سؤال */
+  if (!key && !b && !f && lastCtx && wantDate) {
+    key = lastCtx.key;
+    b = lastCtx.b;
+    f = lastCtx.f;
+  }
+  lastCtx = {
+    key: key || null,
+    b: b || null,
+    f: f || null
+  };
 
   /* ===== تقرير كهرباء الأدوار المفتوحة ===== */
   var elecAsk = rawq.indexOf('كهرب') > -1 || rawq.indexOf('مفتوح') > -1;
