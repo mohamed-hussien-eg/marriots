@@ -152,7 +152,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = 'v12';
+var APP_VERSION = 'v13';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -431,6 +431,7 @@ function bootSheet() {
     sheet.state = 'cached';
     rebuildIndex();
   }
+  loadDates();
   fetchSheet();
 }
 function refreshSheet() {
@@ -451,6 +452,161 @@ function whenText(ts) {
     return '';
   }
 }
+
+/* ====================== تواريخ آخر تعديل لكل بند ======================
+   الشيت مفيهوش تواريخ، فالتواريخ بتيجي من ملف dates.json جانب الصفحة
+   (بيتولّد برّه التطبيق من سجل إصدارات الشيت — قراءة بس، مفيش أي كتابة في الشيت).
+   الشكل المدعوم:
+   1) {"generated":"2026-12-15T19:00:00+02:00",
+       "cells":{"156|الأرضي|bogs":{"at":"2026-12-15T09:13:00+02:00","by":"محمد حسين"}}}
+   2) نفس الفكرة متداخلة: {"156":{"الأرضي":{"bogs":{"at":"...","by":"..."}}}}
+   لو الملف مش موجود، التطبيق بيشتغل عادي من غير أي سطر تواريخ.
+   ==================================================================== */
+var DATES = {};
+var DATES_AT = null;
+var DATES_OLDEST = null;
+function hasOwn(o, k) {
+  return Object.prototype.hasOwnProperty.call(o, k);
+}
+function dateKey(b, f, k) {
+  return String(b) + '|' + norm(f) + '|' + k;
+}
+function itemKeyOf(s) {
+  var raw = String(s == null ? '' : s).replace(/^\s+|\s+$/g, '');
+  var i;
+  for (i = 0; i < ITEMS.length; i++) if (ITEMS[i].k === raw) return raw;
+  var d = detectItem(norm(raw));
+  for (i = 0; i < ITEMS.length; i++) if (ITEMS[i].k === d) return d;
+  return null;
+}
+function addDate(b, f, k, v) {
+  if (!b || !f || !k) return;
+  var at = null,
+    by = '',
+    disp = '',
+    val = null;
+  if (v && Object.prototype.toString.call(v) === '[object Object]') {
+    at = v.at || v.date || v.ts || v.time || null;
+    by = v.by || v.user || v.who || v.name || '';
+    disp = v.disp || v.display || '';
+    val = typeof v.val === 'undefined' ? null : v.val;
+  } else if (typeof v === 'string') {
+    at = v;
+  }
+  if (!at) return;
+  var t = new Date(at);
+  if (isNaN(t.getTime())) return;
+  if (DATES_OLDEST === null || t.getTime() < DATES_OLDEST) DATES_OLDEST = t.getTime();
+  var key = dateKey(b, f, k);
+  if (DATES[key] && DATES[key].t >= t.getTime()) return;
+  DATES[key] = {
+    t: t.getTime(),
+    by: String(by || ''),
+    disp: String(disp || ''),
+    val: val
+  };
+}
+function ingestDates(d) {
+  if (!d) return;
+  var i, k, b, f, ik, parts;
+  /* 1) مصفوفة صفوف: [{building, floor, item, value, last_modified, last_modified_display, editor}] */
+  var arr = null;
+  if (Object.prototype.toString.call(d) === '[object Array]') arr = d;
+  else if (d.rows && Object.prototype.toString.call(d.rows) === '[object Array]') arr = d.rows;
+  else if (d.changes && Object.prototype.toString.call(d.changes) === '[object Array]') arr = d.changes;
+  if (arr) {
+    arr.forEach(function (r) {
+      if (!r) return;
+      addDate(r.building, r.floor, itemKeyOf(r.item) || r.item, {
+        at: r.last_modified || null,
+        by: r.editor || '',
+        disp: r.last_modified_display || null,
+        val: r.value,
+        prev: r.previous_value
+      });
+    });
+    DATES_AT = d.generated || d.at || null;
+    return;
+  }
+  var root = d.cells || d.dates || d;
+  /* 2) خريطة مسطّحة: "building|floor|item" */
+  for (k in root) {
+    if (!hasOwn(root, k)) continue;
+    parts = String(k).split('|');
+    if (parts.length === 3) addDate(parts[0], parts[1], itemKeyOf(parts[2]) || parts[2], root[k]);
+  }
+  /* 3) خريطة متداخلة: building -> floor -> item */
+  for (b in root) {
+    if (!hasOwn(root, b)) continue;
+    var byFloor = root[b];
+    if (!byFloor || Object.prototype.toString.call(byFloor) !== '[object Object]' || byFloor.at || byFloor.date) continue;
+    for (f in byFloor) {
+      if (!hasOwn(byFloor, f)) continue;
+      var byItem = byFloor[f];
+      if (!byItem || Object.prototype.toString.call(byItem) !== '[object Object]' || byItem.at || byItem.date) continue;
+      for (ik in byItem) {
+        if (!hasOwn(byItem, ik)) continue;
+        addDate(b, f, itemKeyOf(ik) || ik, byItem[ik]);
+      }
+    }
+  }
+  DATES_AT = d.generated || d.at || null;
+}
+function loadDates() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'dates.json?_=' + Date.now(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) return;
+      var d = null;
+      try {
+        d = JSON.parse(x.responseText);
+      } catch (e) {
+        return;
+      }
+      ingestDates(d);
+      if (typeof st !== 'undefined' && st && st.screen === 'assistant') render();
+    };
+    x.send();
+  } catch (e) {}
+}
+function pad2(n) {
+  return n < 10 ? '0' + n : '' + n;
+}
+function fmtEditAt(ms) {
+  var d = new Date(ms);
+  var h = d.getHours();
+  var ap = h < 12 ? 'ص' : 'م';
+  var h12 = h % 12;
+  if (!h12) h12 = 12;
+  return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + h12 + ':' + pad2(d.getMinutes()) + ' ' + ap;
+}
+/* آخر تعديل لبند (أو أكتر) في عمارة معيّنة، أو في كل العمارات لو b فاضي */
+function lastEditLine(b, keys) {
+  var best = null;
+  keys.forEach(function (k) {
+    var rows = b ? BY_BUILDING[String(b)] || [] : DATA;
+    rows.forEach(function (r) {
+      var rec = DATES[dateKey(b || r[0], r[1], k)];
+      if (rec && (!best || rec.t > best.t)) best = rec;
+    });
+  });
+  if (!best) return null;
+  return 'آخر تعديل: ' + (best.disp || fmtEditAt(best.t)) + (best.by ? ' — ' + best.by : '');
+}
+/* تاريخ بند واحد في دور واحد */
+function editOf(b, f, k) {
+  return DATES[dateKey(b, f, k)] || null;
+}
+/* أقدم تاريخ في ملف التواريخ — بنقول عليه لما مفيش تعديل مسجل */
+function oldestText() {
+  return DATES_OLDEST === null ? '' : fmtEditAt(DATES_OLDEST);
+}
+function noDateText(b, f, k) {
+  var o = oldestText();
+  return 'مفيش تعديل مسجل على ' + itemName(k) + (b && f ? ' في ' + floorLabel(f) + ' بعمارة ' + b : b ? ' في عمارة ' + b : '') + (o ? ' من ' + o : '');
+}
+
 function sheetBanner() {
   if (sheet.state === 'stale' || sheet.state === 'error') {
     var t = whenText(sheet.at);
@@ -754,7 +910,10 @@ function viewItems() {
     var it = ITEMS[i];
     var v = String(row[2 + i] || '');
     var k = statusOf(v);
-    return '<div class="icard ' + k + (st.focus === 'it_' + c ? ' focus' : '') + '" id="it_' + c + '">' + '<div class="ihead"><div class="iname">' + esc(it.n) + '</div>' + chip(v) + '</div>' + '<div class="tiny muted">' + ST_NOTE[k] + '</div>' + '</div>';
+    return '<div class="icard ' + k + (st.focus === 'it_' + c ? ' focus' : '') + '" id="it_' + c + '">' + '<div class="ihead"><div class="iname">' + esc(it.n) + '</div>' + chip(v) + '</div>' + '<div class="tiny muted">' + ST_NOTE[k] + (function () {
+      var _r = editOf(st.b, st.f, c);
+      return _r ? ' · آخر تعديل: ' + (_r.disp || fmtEditAt(_r.t)) + (_r.by ? ' — ' + _r.by : '') : '';
+    })() + '</div>' + '</div>';
   }).join('');
   var nav = '<div class="fnav">' + (prev ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx - 1) + ')">' + IC.next + ' الدور اللي فوق</button>' : '<span></span>') + (next ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx + 1) + ')">الدور اللي تحت ' + IC.prev + '</button>' : '<span></span>') + '</div>';
   return '<div class="wrap">' + items + legend() + nav + '</div>';
@@ -1071,8 +1230,9 @@ function detectFloor(qn) {
 /* ===== مجموعات بنود: «المحارة» = طرطشة وبؤج + ملو السقف + ملو الحوائط ===== */
 var GROUPS = [{
   k: 'plaster',
-  n: 'المحارة والملو',
-  keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
+  n: 'بياض المحارة',
+  /* «بياض المحارة» = «طرطشة وبؤج» بس (قرار محمد) — أعمدة الملو مش داخلة */
+  keys: ['bogs']
 }, {
   k: 'concrete',
   n: 'الخرسانة',
@@ -1125,7 +1285,8 @@ function blockFor(b, key) {
   rows.forEach(function (r) {
     var k = statusOf(itemValue(r, key));
     c[k]++;
-    lines.push(floorLabel(r[1]) + ': ' + stWord(k));
+    var _rec = editOf(b, r[1], key);
+    lines.push(floorLabel(r[1]) + ': ' + stWord(k) + (_rec ? ' · آخر تعديل: ' + (_rec.disp || fmtEditAt(_rec.t)) + (_rec.by ? ' — ' + _rec.by : '') : ''));
   });
   lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
   return lines;
@@ -1189,7 +1350,7 @@ var PROJ = {
   },
   plaster: {
     label: 'بياض المحارة',
-    keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
+    keys: ['bogs']
   }
 };
 var PL_SHORT = {
@@ -1198,6 +1359,8 @@ var PL_SHORT = {
   mlo_walls: 'ملو حوائط'
 };
 var PL_KEYS = ['bogs', 'mlo_ceiling', 'mlo_walls'];
+/* أعمدة التقرير: «طرطشة وبؤج» بس (قرار محمد) — أعمدة الملو مش داخلة في التقرير */
+var PL_REPORT_KEYS = ['bogs'];
 var pendingDetail = null; /* { g:'concrete'|'plaster', keys:[...] } */
 var lastProjGroup = null;
 function projGroupOf(key) {
@@ -1208,7 +1371,7 @@ function projGroupOf(key) {
 }
 function projKeys(g, key) {
   if (g === 'concrete') return key === 'concrete_col' || key === 'concrete_slab' ? [key] : PROJ.concrete.keys;
-  if (g === 'plaster') return PL_KEYS;
+  if (g === 'plaster') return PL_REPORT_KEYS;
   return [];
 }
 function projShortName(k) {
@@ -1259,7 +1422,7 @@ function plasterLine(r) {
   var done = [],
     wip = [],
     rest = [];
-  PL_KEYS.forEach(function (k) {
+  PL_REPORT_KEYS.forEach(function (k) {
     var st = statusOf(itemValue(r, k));
     if (st === 'done') done.push(PL_SHORT[k]);else if (st === 'wip') wip.push(PL_SHORT[k]);else rest.push(PL_SHORT[k]);
   });
@@ -1276,11 +1439,13 @@ function plasterDetail(mode) {
   BUILDINGS.forEach(function (b) {
     var picks = [];
     (BY_BUILDING[String(b)] || []).forEach(function (r) {
-      var sts = PL_KEYS.map(function (k) {
+      var sts = PL_REPORT_KEYS.map(function (k) {
         return statusOf(itemValue(r, k));
       });
       var anyDone = sts.indexOf('done') > -1;
-      var allDone = sts.join(',') === 'done,done,done';
+      var allDone = sts.every(function (x) {
+        return x === 'done';
+      });
       if (mode === 'done' && anyDone) picks.push(floorLabel(r[1]) + ' — ' + plasterLine(r));
       if (mode === 'rest' && !allDone) picks.push(floorLabel(r[1]) + ' — ' + plasterLine(r));
     });
@@ -1597,6 +1762,8 @@ function answer(raw) {
     } else {
       _lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
     }
+    var _dl = lastEditLine(b, ks);
+    if (_dl) _lines.push(_dl);else _lines.push(noDateText(b, null, ks[0]));
     chips.push({
       t: 'افتح الأدوار',
       open: {
@@ -1620,11 +1787,15 @@ function answer(raw) {
     var _lines2 = [];
     _ks.forEach(function (kk) {
       var parts = [];
+      var _anyRec = false;
       BUILDINGS.forEach(function (bb) {
         var r = rowOf(bb, f);
         if (!r) return;
-        parts.push('عمارة ' + bb + ': ' + stWord(statusOf(itemValue(r, kk))));
+        var _rec2 = editOf(bb, f, kk);
+        if (_rec2) _anyRec = true;
+        parts.push('عمارة ' + bb + ': ' + stWord(statusOf(itemValue(r, kk))) + (_rec2 ? ' · آخر تعديل: ' + (_rec2.disp || fmtEditAt(_rec2.t)) + (_rec2.by ? ' — ' + _rec2.by : '') : ''));
       });
+      if (!_anyRec) parts.push(noDateText(null, f, kk));
       if (!parts.length) return;
       _lines2.push((_ks.length > 1 ? itemName(kk) + ' — ' : nameOf(key) + ' — ') + floorLabel(f) + ':');
       parts.forEach(function (p) {
@@ -1663,6 +1834,8 @@ function answer(raw) {
     } else {
       _lines3.push(totalLine(itemName(_ks2[0]) + ' — الإجمالي في كل العمارات: ', sheetCounts(_ks2[0])));
     }
+    var _dl3 = lastEditLine(null, _ks2);
+    if (_dl3) _lines3.push(_dl3);else _lines3.push(noDateText(null, null, _ks2[0]));
     withData.slice(0, 3).forEach(function (bb) {
       return chips.push({
         t: 'عمارة ' + bb,
