@@ -152,7 +152,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = 'v13';
+var APP_VERSION = 'v14';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -503,7 +503,10 @@ function addDate(b, f, k, v) {
     t: t.getTime(),
     by: String(by || ''),
     disp: String(disp || ''),
-    val: val
+    val: val,
+    b: String(b),
+    f: String(f),
+    k: k
   };
 }
 function ingestDates(d) {
@@ -597,6 +600,28 @@ function lastEditLine(b, keys) {
 /* تاريخ بند واحد في دور واحد */
 function editOf(b, f, k) {
   return DATES[dateKey(b, f, k)] || null;
+}
+/* آخر التعديلات في عمارة (أو في دور جوه عمارة) */
+function recentEdits(b, f, n) {
+  var list = [];
+  for (var key in DATES) {
+    if (!hasOwn(DATES, key)) continue;
+    var r = DATES[key];
+    if (b && String(r.b) !== String(b)) continue;
+    if (f && norm(r.f) !== norm(f)) continue;
+    list.push(r);
+  }
+  list.sort(function (x, y) {
+    return y.t - x.t;
+  });
+  return list.slice(0, n || 6);
+}
+function editLineFor(r) {
+  return 'عمارة ' + r.b + ' — ' + floorLabel(r.f) + ' — ' + dispName(r.k) + ': ' + (r.disp || fmtEditAt(r.t)) + (r.by ? ' — ' + r.by : '');
+}
+function noEditBuilding(b) {
+  var o = oldestText();
+  return 'مفيش تعديلات مسجلة في عمارة ' + b + (o ? ' من ' + o : '');
 }
 /* أقدم تاريخ في ملف التواريخ — بنقول عليه لما مفيش تعديل مسجل */
 function oldestText() {
@@ -910,10 +935,7 @@ function viewItems() {
     var it = ITEMS[i];
     var v = String(row[2 + i] || '');
     var k = statusOf(v);
-    return '<div class="icard ' + k + (st.focus === 'it_' + c ? ' focus' : '') + '" id="it_' + c + '">' + '<div class="ihead"><div class="iname">' + esc(it.n) + '</div>' + chip(v) + '</div>' + '<div class="tiny muted">' + ST_NOTE[k] + (function () {
-      var _r = editOf(st.b, st.f, c);
-      return _r ? ' · آخر تعديل: ' + (_r.disp || fmtEditAt(_r.t)) + (_r.by ? ' — ' + _r.by : '') : '';
-    })() + '</div>' + '</div>';
+    return '<div class="icard ' + k + (st.focus === 'it_' + c ? ' focus' : '') + '" id="it_' + c + '">' + '<div class="ihead"><div class="iname">' + esc(it.n) + '</div>' + chip(v) + '</div>' + '<div class="tiny muted">' + ST_NOTE[k] + '</div>' + '</div>';
   }).join('');
   var nav = '<div class="fnav">' + (prev ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx - 1) + ')">' + IC.next + ' الدور اللي فوق</button>' : '<span></span>') + (next ? '<button class="fbtn" onclick="openFloorAt(\'' + st.b + '\',' + (idx + 1) + ')">الدور اللي تحت ' + IC.prev + '</button>' : '<span></span>') + '</div>';
   return '<div class="wrap">' + items + legend() + nav + '</div>';
@@ -1183,6 +1205,15 @@ function lev(a, b) {
   return prev[n];
 }
 function detectItem(qn) {
+  var d = detectItemRaw(qn);
+  if (d) return d;
+  /* جرّب من غير «ال» في أول الكلمات: «الصرف» -> «صرف» */
+  var bare = qn.split(' ').map(function (w) {
+    return w.length > 3 && w.indexOf('ال') === 0 ? w.slice(2) : w;
+  }).join(' ');
+  return bare === qn ? null : detectItemRaw(bare);
+}
+function detectItemRaw(qn) {
   var words = qn.split(' ');
   for (var i = 0; i < SYN.length; i++) {
     var p = SYN[i].p;
@@ -1231,8 +1262,8 @@ function detectFloor(qn) {
 var GROUPS = [{
   k: 'plaster',
   n: 'بياض المحارة',
-  /* «بياض المحارة» = «طرطشة وبؤج» بس (قرار محمد) — أعمدة الملو مش داخلة */
-  keys: ['bogs']
+  /* بياض المحارة بيتعرض ٣ بنود منفصلة بتسميات واضحة (قرار محمد) */
+  keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
 }, {
   k: 'concrete',
   n: 'الخرسانة',
@@ -1278,14 +1309,14 @@ function totalLine(prefix, c) {
   return prefix + 'تم ' + c.done + ' · جاري ' + c.wip + ' · لم يبدأ ' + notStarted(c);
 }
 /* بلوك بند + عمارة: كل دور في سطر + إجمالي العمارة */
-function blockFor(b, key) {
+function blockFor(b, key, wantDate) {
   var rows = BY_BUILDING[String(b)] || [];
-  var lines = ['عمارة ' + b + ' — ' + itemName(key)];
+  var lines = ['عمارة ' + b + ' — ' + dispName(key)];
   var c = zeroCounts();
   rows.forEach(function (r) {
     var k = statusOf(itemValue(r, key));
     c[k]++;
-    var _rec = editOf(b, r[1], key);
+    var _rec = wantDate ? editOf(b, r[1], key) : null;
     lines.push(floorLabel(r[1]) + ': ' + stWord(k) + (_rec ? ' · آخر تعديل: ' + (_rec.disp || fmtEditAt(_rec.t)) + (_rec.by ? ' — ' + _rec.by : '') : ''));
   });
   lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
@@ -1350,7 +1381,7 @@ var PROJ = {
   },
   plaster: {
     label: 'بياض المحارة',
-    keys: ['bogs']
+    keys: ['bogs', 'mlo_ceiling', 'mlo_walls']
   }
 };
 var PL_SHORT = {
@@ -1359,8 +1390,8 @@ var PL_SHORT = {
   mlo_walls: 'ملو حوائط'
 };
 var PL_KEYS = ['bogs', 'mlo_ceiling', 'mlo_walls'];
-/* أعمدة التقرير: «طرطشة وبؤج» بس (قرار محمد) — أعمدة الملو مش داخلة في التقرير */
-var PL_REPORT_KEYS = ['bogs'];
+/* أعمدة التقرير: التلاتة (بياض المحارة بيتعرض مقسوم ٣ بنود) */
+var PL_REPORT_KEYS = ['bogs', 'mlo_ceiling', 'mlo_walls'];
 var pendingDetail = null; /* { g:'concrete'|'plaster', keys:[...] } */
 var lastProjGroup = null;
 function projGroupOf(key) {
@@ -1579,6 +1610,111 @@ function uniq(a) {
   });
   return o;
 }
+
+/* ====================== التقارير المجمّعة على كل العمارات ====================== */
+/* اسم واضح لكل بند — بياض المحارة بيتقسم ٣ بنود */
+function dispName(k) {
+  if (k === 'bogs') return 'طرطشة وبؤج';
+  if (k === 'mlo_ceiling') return 'ملو بياض محارة — أسقف';
+  if (k === 'mlo_walls') return 'ملو بياض محارة — حوائط';
+  return itemName(k);
+}
+/* الأدوار اللي حالتها كذا في بند معيّن */
+function floorsWith(b, k, want) {
+  var out = [];
+  (BY_BUILDING[String(b)] || []).forEach(function (r) {
+    if (statusOf(itemValue(r, k)) === want) out.push(floorLabel(r[1]));
+  });
+  return out;
+}
+/* بلوك بند واحد: عمارة في سطر + إجمالي */
+function consolidatedBlock(k, withHeader) {
+  var lines = [];
+  if (withHeader) lines.push(dispName(k));
+  BUILDINGS.forEach(function (b) {
+    var c = itemCounts(b, k);
+    var line = totalLine('عمارة ' + b + ': ', c);
+    var wip = floorsWith(b, k, 'wip');
+    if (wip.length) line += ' · شغال في: ' + wip.join('، ');
+    lines.push(line);
+  });
+  lines.push(totalLine('الإجمالي: ', sheetCounts(k)));
+  return lines;
+}
+/* تقرير مجمّع لبند أو مجموعة (بياض المحارة = ٣ بلوكات منفصلة) */
+function consolidatedFor(key, wantDate) {
+  var ks = key ? keysOf(key) : [];
+  if (!ks.length) return null;
+  var lines = [];
+  if (ks.length > 1) lines.push(nameOf(key) + ' — ' + ks.length + ' بنود منفصلة، كل بند لوحده:');
+  ks.forEach(function (kk, i) {
+    if (i) lines.push('');
+    consolidatedBlock(kk, ks.length > 1).forEach(function (l) {
+      lines.push(l);
+    });
+  });
+  if (wantDate) {
+    var dl = lastEditLine(null, ks);
+    lines.push('');
+    lines.push(dl || noDateText(null, null, ks[0]));
+  }
+  return lines;
+}
+/* أزرار جاهزة بعد التقرير المجمّع */
+function reportChips(key) {
+  var chips = [];
+  var ks = key ? keysOf(key) : [];
+  var picks = [];
+  BUILDINGS.forEach(function (b) {
+    if (picks.length >= 3) return;
+    var has = false;
+    ks.forEach(function (kk) {
+      var c = itemCounts(b, kk);
+      if (c.done || c.wip) has = true;
+    });
+    if (has) picks.push(b);
+  });
+  picks.forEach(function (b) {
+    chips.push({
+      t: 'عمارة ' + b,
+      q: nameOf(key) + ' في عمارة ' + b
+    });
+  });
+  if (key) chips.push({
+    t: 'التواريخ',
+    q: nameOf(key) + ' — آخر تعديل إمتى'
+  });
+  return chips;
+}
+/* سؤال توضيحي واحد بس، من غير ما يطلب رقم عمارة هو ما ذكرهوش */
+function clarify() {
+  return {
+    lines: ['تحب أعرضلك أنهي بند؟ عندي: بياض المحارة (طرطشة وبؤج · ملو أسقف · ملو حوائط) · أعمال المباني · أعمال الجودة · الخرسانة · الكهربا · الصرف.'],
+    chips: [{
+      t: 'بياض المحارة في العمارات',
+      q: 'بياض المحارة في العمارات'
+    }, {
+      t: 'بيان أعمال المباني',
+      q: 'بيان أعمال المباني'
+    }, {
+      t: 'بيان أعمال الجودة',
+      q: 'بيان أعمال الجودة'
+    }, {
+      t: 'الخرسانة في العمارات',
+      q: 'الخرسانة في العمارات'
+    }, {
+      t: 'الكهربا في العمارات',
+      q: 'الكهربا في العمارات'
+    }]
+  };
+}
+/* هل السؤال بيسأل عن تاريخ؟ التواريخ مبتظهرش غير لما يطلبها */
+function wantsDate(qn) {
+  var words = ['تاريخ', 'امتي', 'متي', 'اخر تعديل', 'اخر تحديث', 'اتعدل', 'عدل', 'مين عدل', 'وقت'];
+  for (var i = 0; i < words.length; i++) if (qn.indexOf(words[i]) > -1) return true;
+  return false;
+}
+
 function answer(raw) {
   var rawq = norm(raw);
   /* كلمة «بيان/تفصيلي» بتتشال قبل فهم البند، عشان متتلخبطش مع «بياض» */
@@ -1588,6 +1724,7 @@ function answer(raw) {
   var b = detectBuilding(qn);
   var f = detectFloor(qn);
   var intent = detectIntent(qn);
+  var wantDate = wantsDate(qn);
   var chips = [];
 
   /* ===== تقرير كهرباء الأدوار المفتوحة ===== */
@@ -1689,8 +1826,9 @@ function answer(raw) {
     var _g = pG || lastProjGroup;
     lastProjGroup = _g;
     pendingDetail = null;
+    var _cons3 = consolidatedFor(_g, wantDate);
     return {
-      lines: projReport(_g, projKeys(_g, pKey)),
+      lines: _cons3 || ['مفيش بيانات.'],
       chips: [{
         t: 'التفصيل',
         q: 'التفصيل ' + PROJ[_g].label
@@ -1722,15 +1860,15 @@ function answer(raw) {
   }
   pendingReport = null;
 
-  /* بيان تفصيلي */
+  /* بيان مجمّع — من غير أي سؤال عن رقم عمارة */
   if (wantReport) {
     if (!b) {
-      pendingReport = {
-        key: key || null
-      };
+      pendingReport = null;
+      var _cons = consolidatedFor(key, wantDate);
+      if (!_cons) return clarify();
       return {
-        lines: ['عمارة كام؟'],
-        chips: []
+        lines: _cons,
+        chips: reportChips(key)
       };
     }
     return {
@@ -1749,21 +1887,25 @@ function answer(raw) {
   if (key && b) {
     var ks = keysOf(key);
     var _lines = [];
-    ks.forEach(function (kk) {
-      blockFor(b, kk).forEach(function (l) {
+    ks.forEach(function (kk, _i) {
+      if (_i) _lines.push('');
+      blockFor(b, kk, wantDate).forEach(function (l) {
         return _lines.push(l);
       });
     });
+    _lines.push('');
     if (ks.length > 1) {
       _lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
       ks.forEach(function (kk) {
-        _lines.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
+        _lines.push(dispName(kk) + ': ' + totalLine('', sheetCounts(kk)));
       });
     } else {
       _lines.push(totalLine('الإجمالي في كل العمارات: ', sheetCounts(ks[0])));
     }
-    var _dl = lastEditLine(b, ks);
-    if (_dl) _lines.push(_dl);else _lines.push(noDateText(b, null, ks[0]));
+    if (wantDate) {
+      var _dl = lastEditLine(b, ks);
+      _lines.push(_dl || noDateText(b, null, ks[0]));
+    }
     chips.push({
       t: 'افتح الأدوار',
       open: {
@@ -1791,11 +1933,11 @@ function answer(raw) {
       BUILDINGS.forEach(function (bb) {
         var r = rowOf(bb, f);
         if (!r) return;
-        var _rec2 = editOf(bb, f, kk);
+        var _rec2 = wantDate ? editOf(bb, f, kk) : null;
         if (_rec2) _anyRec = true;
         parts.push('عمارة ' + bb + ': ' + stWord(statusOf(itemValue(r, kk))) + (_rec2 ? ' · آخر تعديل: ' + (_rec2.disp || fmtEditAt(_rec2.t)) + (_rec2.by ? ' — ' + _rec2.by : '') : ''));
       });
-      if (!_anyRec) parts.push(noDateText(null, f, kk));
+      if (wantDate && !_anyRec) parts.push(noDateText(null, f, kk));
       if (!parts.length) return;
       _lines2.push((_ks.length > 1 ? itemName(kk) + ' — ' : nameOf(key) + ' — ') + floorLabel(f) + ':');
       parts.forEach(function (p) {
@@ -1812,40 +1954,15 @@ function answer(raw) {
     };
   }
 
-  /* بند على مستوى الشيت كله */
+  /* بند على مستوى الشيت كله — تقرير مجمّع على كل العمارات */
   if (key) {
-    var _ks2 = keysOf(key);
-    var _lines3 = [];
-    var withData = [];
-    BUILDINGS.forEach(function (bb) {
-      _ks2.forEach(function (kk) {
-        var rec = BY_BUILDING[bb] || [];
-        rec.forEach(function (r) {
-          var k = statusOf(itemValue(r, kk));
-          if ((k === 'done' || k === 'wip') && withData.indexOf(bb) < 0) withData.push(bb);
-        });
-      });
-    });
-    if (_ks2.length > 1) {
-      _lines3.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
-      _ks2.forEach(function (kk) {
-        _lines3.push(itemName(kk) + ': ' + totalLine('', sheetCounts(kk)));
-      });
-    } else {
-      _lines3.push(totalLine(itemName(_ks2[0]) + ' — الإجمالي في كل العمارات: ', sheetCounts(_ks2[0])));
+    var _cons2 = consolidatedFor(key, wantDate);
+    if (_cons2) {
+      return {
+        lines: _cons2,
+        chips: reportChips(key)
+      };
     }
-    var _dl3 = lastEditLine(null, _ks2);
-    if (_dl3) _lines3.push(_dl3);else _lines3.push(noDateText(null, null, _ks2[0]));
-    withData.slice(0, 3).forEach(function (bb) {
-      return chips.push({
-        t: 'عمارة ' + bb,
-        q: nameOf(key) + ' في ' + bb
-      });
-    });
-    return {
-      lines: _lines3,
-      chips: chips
-    };
   }
 
   /* عمارة + دور: بنود الدور ده بس */
@@ -1860,7 +1977,8 @@ function answer(raw) {
     ITEMS.forEach(function (it, i) {
       var k = statusOf(String(row[2 + i] || ''));
       c[k]++;
-      _lines4.push(it.n + ': ' + stWord(k));
+      var _r5 = wantDate ? editOf(b, f, it.k) : null;
+      _lines4.push(it.n + ': ' + stWord(k) + (_r5 ? ' · آخر تعديل: ' + (_r5.disp || fmtEditAt(_r5.t)) + (_r5.by ? ' — ' + _r5.by : '') : ''));
     });
     _lines4.push(totalLine('إجمالي الدور: ', c));
     chips.push({
@@ -1933,6 +2051,33 @@ function answer(raw) {
     };
   }
 
+  /* الأدوار اللي لسه ما بدأش فيها أي بند */
+  if (intent === 'late' || intent === 'none') {
+    var _l6 = [];
+    var _tot = 0;
+    BUILDINGS.forEach(function (bb) {
+      var arr = [];
+      (BY_BUILDING[bb] || []).forEach(function (r) {
+        var s2 = floorStats(r);
+        if (s2.done + s2.wip === 0) arr.push(floorLabel(r[1]));
+      });
+      if (arr.length) {
+        _tot += arr.length;
+        _l6.push('عمارة ' + bb + ': ' + arr.join('، '));
+      }
+    });
+    if (!_l6.length) return {
+      lines: ['مفيش أدوار لسه ما بدأتش — كل الأدوار فيها شغل.'],
+      chips: []
+    };
+    _l6.unshift('أدوار لسه ما بدأش فيها أي بند:');
+    _l6.push('الإجمالي: ' + _tot + ' دور من ' + DATA.length);
+    return {
+      lines: _l6,
+      chips: []
+    };
+  }
+
   /* عمارة بس */
   if (b) {
     var s = buildingStats(b);
@@ -1945,6 +2090,16 @@ function answer(raw) {
     _lines5.push('عمارة ' + b + ': ' + s.floors + ' أدوار · ' + s.floors * COLS.length + ' بند.');
     _lines5.push(totalLine('إجمالي عمارة ' + b + ': ', s));
     if (active.length) _lines5.push('أدوار فيها شغل: ' + active.join('، '));
+    if (wantDate) {
+      var _ed = recentEdits(b, null, 6);
+      _lines5.push('');
+      if (_ed.length) {
+        _lines5.push('آخر التعديلات في عمارة ' + b + ':');
+        _ed.forEach(function (r) {
+          _lines5.push(editLineFor(r));
+        });
+      } else _lines5.push(noEditBuilding(b));
+    }
     chips.push({
       t: 'افتح العمارة',
       open: {
@@ -1981,23 +2136,8 @@ function answer(raw) {
     };
   }
 
-  /* مش فاهم */
-  var names = ITEMS.map(function (it) {
-    return it.n;
-  }).join('، ');
-  return {
-    lines: ['مش لاقي البند ده في الشيت. البنود اللي عندي: ' + names + '.', 'جرّب: «بؤج في عمارة 156» أو «ملو الحوائط» أو «المحارة في 156».'],
-    chips: [{
-      t: 'بؤج في 156',
-      q: 'بؤج في عمارة 156'
-    }, {
-      t: 'ملو الحوائط',
-      q: 'ملو الحوائط'
-    }, {
-      t: 'المحارة في 156',
-      q: 'المحارة في عمارة 156'
-    }]
-  };
+  /* مش فاهم — سؤال توضيحي واحد بس */
+  return clarify();
 }
 
 /* ====================== شاشة الشات ====================== */
