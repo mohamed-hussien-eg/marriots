@@ -1471,6 +1471,39 @@ function concreteLiveLines(ks, bOnly) {
   if (bOnly) out.push('اللي تحت الدور ده خلص');else if (hidden) out.push('الباقي مفيش فيه خرسانة جارية');
   return out;
 }
+/* ===== أعمال المباني: جاري / تم تسليم المباني (شكل 2.1) ===== */
+function mabaniLiveLines(bOnly) {
+  var out = [];
+  var hidden = 0;
+  var anyWip = false;
+  BUILDINGS.forEach(function (b) {
+    if (bOnly && String(b) !== String(bOnly)) return;
+    var wip = [],
+      handed = [];
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var q = statusOf(itemValue(r, 'qad'));
+      var h = statusOf(itemValue(r, 'handover'));
+      if (h === 'done') handed.push(floorLabel(r[1]));else if (q === 'done' || q === 'wip') wip.push(floorLabel(r[1]));
+    });
+    if (!wip.length && !handed.length) {
+      hidden++;
+      return;
+    }
+    if (wip.length) anyWip = true;
+    out.push('عمارة ' + b);
+    wip.forEach(function (f) {
+      out.push(f + ' — جاري');
+    });
+    handed.forEach(function (f) {
+      out.push(f + ' — تم تسليم المباني');
+    });
+  });
+  if (!out.length) return [bOnly ? 'لسه ما بدأش في عمارة ' + bOnly : 'لسه ما بدأش في أي عمارة'];
+  if (bOnly) {
+    if (anyWip) out.push('اللي تحت الدور ده خلص');
+  } else if (hidden) out.push('والباقي ' + hidden + ' عمارة لسه ما بدأش');
+  return out;
+}
 /* الرد الأساسي: عنوان البند + العمارات اللي فيها شغل + سطر لكل دور اتعمل أو جاري */
 function itemReport(ks, title, bOnly) {
   var lines = [title + ' — تم'];
@@ -1972,8 +2005,9 @@ function answer(raw) {
       };
     }
     if (qKey2 === 'qad' || qKey2 === 'handover') {
+      var _askRest2 = rawq.indexOf('اللي لسه') > -1 || rawq.indexOf('الباقي') > -1;
       return {
-        lines: itemReport(['qad', 'handover'], 'أعمال المباني'),
+        lines: _askRest2 ? restReport(['qad', 'handover'], 'أعمال المباني', null) : mabaniLiveLines(null),
         chips: [{
           t: 'اللي لسه',
           q: 'أعمال المباني — اللي لسه'
@@ -2007,6 +2041,33 @@ function answer(raw) {
           t: 'اللي تم',
           q: _ttl + ' — تم'
         }]
+      };
+    }
+    /* أعمال المباني: جاري (قد المباني تم) / تم تسليم المباني، من غير قوايم طويلة */
+    if (key === 'qad' || key === 'handover') {
+      var _ml = mabaniLiveLines(b);
+      if (wantDate) {
+        _ml.push('');
+        _ml.push(lastEditLine(b, ['qad', 'handover']) || noDateText(b, null, 'qad'));
+      }
+      var _mch = [{
+        t: 'اللي لسه',
+        q: 'أعمال المباني — اللي لسه'
+      }];
+      if (b) _mch.push({
+        t: 'افتح الأدوار',
+        open: {
+          b: b,
+          k: null
+        }
+      });
+      _mch.push({
+        t: 'أعمال الجودة',
+        q: 'أعمال الجودة'
+      });
+      return {
+        lines: _ml,
+        chips: _mch
       };
     }
     /* الخرسانة: الجاري بس، من غير قايمة «تم» ولا سطر إجمالي */
