@@ -160,7 +160,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '1.6';
+var APP_VERSION = '1.7';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1398,6 +1398,117 @@ function reportFor(b, key) {
   return lines;
 }
 
+/* ===== الرد الأساسي: اللي اتعمل وجاري بأسماء الأدوار (شكل محمد) ===== */
+function subName(k) {
+  if (k === 'concrete_col') return 'الأعمدة';
+  if (k === 'concrete_slab') return 'السقف';
+  if (PL_SHORT[k]) return PL_SHORT[k];
+  if (k === 'foundation') return 'تأسيس الكهربا';
+  if (k === 'closure') return 'تقفيل الكهربا';
+  if (k === 'qad') return 'قد المباني';
+  if (k === 'handover') return 'تسليم المباني';
+  return itemName(k);
+}
+/* وصف حالة الدور في بند أو مجموعة: خلص إيه · شغال إيه · لسه إيه */
+function floorDescFor(r, ks) {
+  var done = [],
+    wip = [],
+    rest = [];
+  ks.forEach(function (k) {
+    var stt = statusOf(itemValue(r, k));
+    if (stt === 'done') done.push(subName(k));else if (stt === 'wip') wip.push(subName(k));else rest.push(subName(k));
+  });
+  if (ks.length === 1) {
+    if (done.length) return 'خلص';
+    if (wip.length) return 'شغال';
+    return 'لسه ما بدأش';
+  }
+  var parts = [];
+  if (done.length) parts.push('خلص ' + done.join(' و'));
+  if (wip.length) parts.push('شغال ' + wip.join(' و'));
+  if (rest.length) parts.push('لسه ' + rest.join(' و'));
+  return parts.join(' · ');
+}
+function titleFor(k) {
+  if (k === 'foundation') return 'الصرف';
+  if (k === 'closure') return 'تقفيل الكهربا';
+  if (k === 'quality') return 'أعمال الجودة';
+  if (k === 'qad') return 'أعمال المباني';
+  if (k === 'handover') return 'تسليم المباني';
+  if (k === 'concrete_col') return 'خرسانة الأعمدة';
+  if (k === 'concrete_slab') return 'خرسانة السقف';
+  return nameOf(k);
+}
+/* الرد الأساسي: عنوان البند + العمارات اللي فيها شغل + سطر لكل دور اتعمل أو جاري */
+function itemReport(ks, title, bOnly) {
+  var lines = [title + ' — تم'];
+  var any = false;
+  var c = zeroCounts();
+  BUILDINGS.forEach(function (b) {
+    if (bOnly && String(b) !== String(bOnly)) return;
+    var floors = [];
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var live = false;
+      ks.forEach(function (k) {
+        var stt = statusOf(itemValue(r, k));
+        c[stt]++;
+        if (stt === 'done' || stt === 'wip') live = true;
+      });
+      if (live) floors.push(floorLabel(r[1]) + ' — ' + floorDescFor(r, ks));
+    });
+    if (floors.length) {
+      any = true;
+      lines.push('عمارة ' + b);
+      floors.forEach(function (x) {
+        return lines.push(x);
+      });
+    }
+  });
+  if (!any) return [title + (bOnly ? ' — لسه ما بدأش في العمارة دي' : ' — لسه ما بدأش في أي عمارة')];
+  if (ks.length === 1) {
+    lines.push('');
+    lines.push('الإجمالي: ' + compactTotal(c));
+  }
+  return lines;
+}
+/* «اللي لسه»: باقي الأدوار اللي فيها حاجة ما خلصتش */
+function restWord(n) {
+  return n >= 3 && n <= 10 ? 'أدوار' : 'دور';
+}
+function restReport(ks, title, bOnly) {
+  var lines = [title + ' — اللي لسه'];
+  var any = false;
+  BUILDINGS.forEach(function (b) {
+    if (bOnly && String(b) !== String(bOnly)) return;
+    var started = [];
+    var untouched = 0;
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var allDone = true;
+      var anyWork = false;
+      ks.forEach(function (k) {
+        var stt = statusOf(itemValue(r, k));
+        if (stt !== 'done') allDone = false;
+        if (stt === 'done' || stt === 'wip') anyWork = true;
+      });
+      if (allDone) return;
+      if (anyWork) started.push(floorLabel(r[1]) + ' — ' + floorDescFor(r, ks));else untouched++;
+    });
+    if (!started.length && !untouched) return;
+    any = true;
+    lines.push('عمارة ' + b);
+    if (!started.length) {
+      lines.push(untouched + ' ' + restWord(untouched) + ' لسه ما بدأش');
+      return;
+    }
+    started.forEach(function (x) {
+      return lines.push(x);
+    });
+    if (untouched) lines.push('والباقي ' + untouched + ' ' + restWord(untouched) + ' لسه ما بدأش');
+  });
+  if (!any) return [title + ' — كله خلص، مفيش حاجة لسه.'];
+  return lines;
+}
+
 /* ====================== تقرير المشروع + التفصيل ====================== */
 var PROJ = {
   concrete: {
@@ -1656,10 +1767,11 @@ function floorsWith(b, k, want) {
 function consolidatedBlock(k, withHeader) {
   var lines = [];
   if (withHeader) lines.push(dispName(k));
+  var restB = 0;
   BUILDINGS.forEach(function (b) {
     var c = itemCounts(b, k);
     if (!c.done && !c.wip) {
-      lines.push('عمارة ' + b + ': لسه ما بدأش');
+      restB++;
       return;
     }
     var s = 'عمارة ' + b + ': تم ' + c.done;
@@ -1669,6 +1781,7 @@ function consolidatedBlock(k, withHeader) {
     s += ' · لسه ' + notStarted(c);
     lines.push(s);
   });
+  if (restB) lines.push('والباقي ' + restB + ' عمارة لسه ما بدأش');
   lines.push('الإجمالي: ' + compactTotal(sheetCounts(k)));
   return lines;
 }
@@ -1790,13 +1903,16 @@ function answer(raw) {
   var elecF = detectFloor(rawq);
   if (elecAsk && !elecB && !elecF) {
     return {
-      lines: elecReport(),
+      lines: itemReport(['foundation', 'closure'], 'الكهربا'),
       chips: [{
-        t: 'تقرير خرسانة المشروع',
-        q: 'تقرير خرسانة المشروع'
+        t: 'اللي لسه',
+        q: 'الكهربا — اللي لسه'
       }, {
-        t: 'تقرير بياض المحارة',
-        q: 'تقرير بياض المحارة'
+        t: 'الخرسانة',
+        q: 'الخرسانة'
+      }, {
+        t: 'بياض المحارة',
+        q: 'بياض المحارة'
       }]
     };
   }
@@ -1806,93 +1922,36 @@ function answer(raw) {
   if (!elecB && !elecF) {
     if (qKey2 === 'quality') {
       return {
-        lines: qualityReport(),
+        lines: itemReport(['quality'], 'أعمال الجودة'),
         chips: [{
-          t: 'بيان أعمال المباني',
-          q: 'بيان أعمال المباني'
+          t: 'اللي لسه',
+          q: 'أعمال الجودة — اللي لسه'
         }, {
-          t: 'تقرير كهرباء الأدوار المفتوحة',
-          q: 'تقرير كهرباء الأدوار المفتوحة'
+          t: 'أعمال المباني',
+          q: 'أعمال المباني'
+        }, {
+          t: 'الكهربا',
+          q: 'الكهربا'
         }]
       };
     }
     if (qKey2 === 'qad' || qKey2 === 'handover') {
       return {
-        lines: masonryReport(),
+        lines: itemReport(['qad', 'handover'], 'أعمال المباني'),
         chips: [{
-          t: 'بيان أعمال الجودة',
-          q: 'بيان أعمال الجودة'
+          t: 'اللي لسه',
+          q: 'أعمال المباني — اللي لسه'
         }, {
-          t: 'تقرير كهرباء الأدوار المفتوحة',
-          q: 'تقرير كهرباء الأدوار المفتوحة'
+          t: 'أعمال الجودة',
+          q: 'أعمال الجودة'
+        }, {
+          t: 'الكهربا',
+          q: 'الكهربا'
         }]
       };
     }
   }
 
-  /* ===== تقرير المشروع + التفصيل ===== */
-  var pKey = detectItem(rawq);
-  var pB = detectBuilding(rawq);
-  var pG = projGroupOf(pKey);
-  var asksDetail = rawq.indexOf('تفصيل') > -1 && rawq.indexOf('بيان') < 0;
-  var asksProj = rawq.indexOf('المشروع') > -1 || rawq.indexOf('تقرير') > -1;
-  var pickDone = rawq.indexOf('تم') > -1 || rawq.indexOf('انجاز') > -1;
-  var pickRest = rawq.indexOf('لسه') > -1;
-  if (pendingDetail && !pB && (pickDone || pickRest)) {
-    var mode = pickDone ? 'done' : 'rest';
-    var lines = pendingDetail.g === 'plaster' ? plasterDetail(mode) : projDetail(pendingDetail.g, pendingDetail.keys, mode);
-    return {
-      lines: lines,
-      chips: [{
-        t: mode === 'done' ? 'اللي لسه' : 'اللي تم إنجازه',
-        q: mode === 'done' ? 'لسه' : 'تم إنجازه'
-      }]
-    };
-  }
-  if (asksDetail && !pB && (pG || lastProjGroup)) {
-    var g = pG || lastProjGroup;
-    lastProjGroup = g;
-    pendingDetail = {
-      g: g,
-      keys: projKeys(g, pKey)
-    };
-    return {
-      lines: ['عايز اللي تم إنجازه ولا اللي لسه؟'],
-      chips: [{
-        t: 'اللي تم إنجازه',
-        q: 'تم إنجازه'
-      }, {
-        t: 'اللي لسه',
-        q: 'لسه'
-      }]
-    };
-  }
-  if ((asksDetail || asksProj) && !pB && !pG && !lastProjGroup) {
-    return {
-      lines: ['تقصد تقرير إيه؟ خرسانة المشروع ولا بياض المحارة؟'],
-      chips: [{
-        t: 'خرسانة المشروع',
-        q: 'تقرير خرسانة المشروع'
-      }, {
-        t: 'بياض المحارة',
-        q: 'تقرير بياض المحارة'
-      }]
-    };
-  }
-  if (asksProj && !pB && (pG || lastProjGroup)) {
-    var _g = pG || lastProjGroup;
-    lastProjGroup = _g;
-    pendingDetail = null;
-    var _cons3 = consolidatedFor(_g, wantDate);
-    return {
-      lines: _cons3 || ['مفيش بيانات.'],
-      chips: [{
-        t: 'التفصيل',
-        q: 'التفصيل ' + PROJ[_g].label
-      }]
-    };
-  }
-  pendingDetail = null;
   if (b === 'X') {
     return {
       lines: ['مفيش عمارة بالرقم ده. العمارات من 152 لـ 167.'],
@@ -1900,83 +1959,43 @@ function answer(raw) {
     };
   }
 
-  /* استكمال طلب «بيان تفصيلي» بعد سؤال «عمارة كام؟» */
-  if (pendingReport && b && (!key || key === pendingReport.key)) {
-    var pk = key || pendingReport.key;
-    pendingReport = null;
-    return {
-      lines: reportFor(b, pk),
-      chips: [{
-        t: 'افتح العمارة',
-        open: {
-          b: b,
-          k: null
-        }
-      }]
-    };
-  }
-  pendingReport = null;
-
-  /* بيان مجمّع — من غير أي سؤال عن رقم عمارة */
-  if (wantReport) {
-    if (!b) {
-      pendingReport = null;
-      var _cons = consolidatedFor(key, wantDate);
-      if (!_cons) return clarify();
+  /* ===== الرد الأساسي على أي بند: اللي اتعمل وجاري بأسماء الأدوار ===== */
+  var asksRest = rawq.indexOf('اللي لسه') > -1 || rawq.indexOf('الباقي') > -1;
+  if (key && !(f && !b)) {
+    var _ks0 = keysOf(key);
+    var _ttl = titleFor(key);
+    if (asksRest) {
       return {
-        lines: _cons,
-        chips: reportChips(key)
+        lines: restReport(_ks0, _ttl, b),
+        chips: [{
+          t: 'اللي تم',
+          q: _ttl + ' — تم'
+        }]
       };
     }
-    return {
-      lines: reportFor(b, key),
-      chips: [{
-        t: 'افتح العمارة',
-        open: {
-          b: b,
-          k: null
-        }
-      }]
-    };
-  }
-
-  /* بند (أو مجموعة) + عمارة: دور بدور + إجمالي العمارة + الإجمالي في كل العمارات */
-  if (key && b) {
-    var ks = keysOf(key);
-    var _lines = [];
-    ks.forEach(function (kk, _i) {
-      if (_i) _lines.push('');
-      blockFor(b, kk, wantDate).forEach(function (l) {
-        return _lines.push(l);
-      });
-    });
-    _lines.push('');
-    if (ks.length > 1) {
-      _lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
-      ks.forEach(function (kk) {
-        _lines.push(dispName(kk) + ': ' + compactTotal(sheetCounts(kk)));
-      });
-    } else {
-      _lines.push('الإجمالي في كل العمارات: ' + compactTotal(sheetCounts(ks[0])));
-    }
+    var _rep = itemReport(_ks0, _ttl, b);
     if (wantDate) {
-      var _dl = lastEditLine(b, ks);
-      _lines.push(_dl || noDateText(b, null, ks[0]));
+      _rep.push('');
+      _rep.push(lastEditLine(b, _ks0) || noDateText(b, null, _ks0[0]));
     }
-    chips.push({
+    var _ch = [{
+      t: 'اللي لسه',
+      q: _ttl + ' — اللي لسه'
+    }];
+    if (b) _ch.push({
       t: 'افتح الأدوار',
       open: {
         b: b,
-        k: ks.length === 1 ? ks[0] : null
+        k: _ks0.length === 1 ? _ks0[0] : null
       }
     });
-    chips.push({
-      t: 'بيان تفصيلي',
-      q: 'بيان تفصيلي ' + nameOf(key) + ' في عمارة ' + b
+    _ch.push({
+      t: 'التواريخ',
+      q: _ttl + (b ? ' في عمارة ' + b : '') + ' — آخر تعديل إمتى'
     });
     return {
-      lines: _lines,
-      chips: chips
+      lines: _rep,
+      chips: _ch
     };
   }
 
@@ -2009,17 +2028,6 @@ function answer(raw) {
       lines: _lines2,
       chips: []
     };
-  }
-
-  /* بند على مستوى الشيت كله — تقرير مجمّع على كل العمارات */
-  if (key) {
-    var _cons2 = consolidatedFor(key, wantDate);
-    if (_cons2) {
-      return {
-        lines: _cons2,
-        chips: reportChips(key)
-      };
-    }
   }
 
   /* عمارة + دور: بنود الدور ده بس */
@@ -2145,7 +2153,7 @@ function answer(raw) {
     });
     var _lines5 = [];
     _lines5.push('عمارة ' + b + ': ' + s.floors + ' أدوار · ' + s.floors * COLS.length + ' بند.');
-    _lines5.push(totalLine('إجمالي عمارة ' + b + ': ', s));
+    _lines5.push('إجمالي عمارة ' + b + ': ' + compactTotal(s));
     if (active.length) _lines5.push('أدوار فيها شغل: ' + active.join('، '));
     if (wantDate) {
       var _ed = recentEdits(b, null, 6);
