@@ -160,7 +160,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.0';
+var APP_VERSION = '2.1';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1445,6 +1445,32 @@ function titleFor(k) {
   if (k === 'mlo_walls') return 'ملو بياض محارة — حوائط';
   return nameOf(k);
 }
+/* ===== الخرسانة: فلتر على «الجاري» بس — أعمدة وأسقف (شكل 2.1) ===== */
+function concreteLiveLines(ks, bOnly) {
+  var pairs = [];
+  ks.forEach(function (k) {
+    pairs.push([k, subName(k)]);
+  });
+  var out = [];
+  var hidden = 0;
+  BUILDINGS.forEach(function (b) {
+    if (bOnly && String(b) !== String(bOnly)) return;
+    var parts = [];
+    pairs.forEach(function (p) {
+      var fl = [];
+      (BY_BUILDING[String(b)] || []).forEach(function (r) {
+        if (statusOf(itemValue(r, p[0])) === 'wip') fl.push(floorLabel(r[1]));
+      });
+      if (fl.length) parts.push(p[1] + ': ' + fl.map(function (f) {
+        return f + ' (جاري)';
+      }).join('، '));
+    });
+    if (parts.length) out.push('عمارة ' + b + ' — ' + parts.join(' · '));else hidden++;
+  });
+  if (!out.length) return [bOnly ? 'مفيش خرسانة جارية في عمارة ' + bOnly : 'مفيش خرسانة جارية دلوقتي'];
+  if (bOnly) out.push('اللي تحت الدور ده خلص');else if (hidden) out.push('الباقي مفيش فيه خرسانة جارية');
+  return out;
+}
 /* الرد الأساسي: عنوان البند + العمارات اللي فيها شغل + سطر لكل دور اتعمل أو جاري */
 function itemReport(ks, title, bOnly) {
   var lines = [title + ' — تم'];
@@ -1981,6 +2007,33 @@ function answer(raw) {
           t: 'اللي تم',
           q: _ttl + ' — تم'
         }]
+      };
+    }
+    /* الخرسانة: الجاري بس، من غير قايمة «تم» ولا سطر إجمالي */
+    if (projGroupOf(key) === 'concrete') {
+      var _cl = concreteLiveLines(_ks0, b);
+      if (wantDate) {
+        _cl.push('');
+        _cl.push(lastEditLine(b, _ks0) || noDateText(b, null, _ks0[0]));
+      }
+      var _cch = [{
+        t: 'اللي لسه',
+        q: _ttl + ' — اللي لسه'
+      }];
+      if (b) _cch.push({
+        t: 'افتح الأدوار',
+        open: {
+          b: b,
+          k: _ks0.length === 1 ? _ks0[0] : null
+        }
+      });
+      _cch.push({
+        t: 'التواريخ',
+        q: _ttl + (b ? ' في عمارة ' + b : '') + ' — آخر تعديل إمتى'
+      });
+      return {
+        lines: _cl,
+        chips: _cch
       };
     }
     var _rep = itemReport(_ks0, _ttl, b);
