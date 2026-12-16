@@ -160,7 +160,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.2';
+var APP_VERSION = '2.3';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1501,7 +1501,20 @@ function mabaniLiveLines(bOnly) {
   if (!out.length) return [bOnly ? 'لسه ما بدأش في عمارة ' + bOnly : 'لسه ما بدأش في أي عمارة'];
   if (bOnly) {
     if (anyWip) out.push('اللي تحت الدور ده خلص');
-  } else if (hidden) out.push('والباقي ' + hidden + ' عمارة لسه ما بدأش');
+  } else {
+    if (hidden) out.push('والباقي ' + hidden + ' عمارة لسه ما بدأش');
+    /* إجمالي المشروع في آخر التقرير: التلاتة مجموعهم = عدد الأدوار */
+    var tH = 0,
+      tW = 0,
+      tR = 0;
+    DATA.forEach(function (r) {
+      var qq = statusOf(itemValue(r, 'qad'));
+      var hh = statusOf(itemValue(r, 'handover'));
+      if (hh === 'done') tH++;else if (qq === 'done' || qq === 'wip') tW++;else tR++;
+    });
+    out.push('');
+    out.push('تم تسليم المباني ' + tH + ' · جاري ' + tW + ' · لم يتم ' + tR);
+  }
   return out;
 }
 /* الرد الأساسي: عنوان البند + العمارات اللي فيها شغل + سطر لكل دور اتعمل أو جاري */
