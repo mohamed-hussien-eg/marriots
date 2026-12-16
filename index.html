@@ -161,7 +161,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.7';
+var APP_VERSION = '2.8';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -848,7 +848,7 @@ function headerTitle() {
   };
   return {
     t: 'مريوطس',
-    s: BUILDINGS.length + ' عمارة · ' + TOTAL_ROWS + ' دور'
+    s: BUILDINGS.length + ' عمارة · ' + durWord(TOTAL_ROWS)
   };
 }
 function paintHeader() {
@@ -976,7 +976,7 @@ function viewBuildings() {
     return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + bogsDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
   }).join('');
   var t = whenText(sheet.at);
-  return '<div class="wrap">' + assistantBar() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + TOTAL_ROWS + ' دور' + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
+  return '<div class="wrap">' + assistantBar() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + durWord(TOTAL_ROWS) + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
 }
 function viewFloors() {
   var all = BY_BUILDING[String(st.b)] || [];
@@ -1063,7 +1063,7 @@ function viewSearch() {
     out.push('<div class="sgroup">عمارات · ' + bm.length + '</div>');
     out.push(bm.map(function (b) {
       var s = buildingStats(b);
-      return '<button class="srow" onclick="openBuilding(\'' + b + '\')">' + '<div class="sic">' + IC.build + '</div>' + '<div class="sinfo"><div class="sname">عمارة ' + b + '</div>' + '<div class="tiny muted">' + s.floors + ' أدوار · تسليم ' + s.handoverDone + ' من ' + s.floors + '</div></div>' + IC.chev + '</button>';
+      return '<button class="srow" onclick="openBuilding(\'' + b + '\')">' + '<div class="sic">' + IC.build + '</div>' + '<div class="sinfo"><div class="sname">عمارة ' + b + '</div>' + '<div class="tiny muted">' + durWord(s.floors) + ' · تسليم ' + s.handoverDone + ' من ' + s.floors + '</div></div>' + IC.chev + '</button>';
     }).join(''));
   }
   /* لو البحث رقم عمارة بس، نعرض العمارة وبس؛ الأدوار بتظهر لما تكتب دور أو رقم + دور */
@@ -1653,7 +1653,17 @@ function itemReport(ks, title, bOnly) {
   return lines;
 }
 /* «اللي لسه»: باقي الأدوار اللي فيها حاجة ما خلصتش */
+/* صيغة عدد الأدوار: ١ «دور واحد» · ٢ «دورين» · ٣–١٠ «N أدوار» · ١١+ «N دور» */
+function durWord(n) {
+  n = Number(n) || 0;
+  if (n === 1) return 'دور واحد';
+  if (n === 2) return 'دورين';
+  if (n >= 3 && n <= 10) return n + ' أدوار';
+  return n + ' دور';
+}
 function restWord(n) {
+  n = Number(n) || 0;
+  if (n === 2) return 'دورين';
   return n >= 3 && n <= 10 ? 'أدوار' : 'دور';
 }
 function restReport(ks, title, bOnly) {
@@ -1678,13 +1688,13 @@ function restReport(ks, title, bOnly) {
     any = true;
     lines.push('عمارة ' + b);
     if (!started.length) {
-      lines.push(untouched + ' ' + restWord(untouched) + ' لسه ما بدأش');
+      lines.push(durWord(untouched) + ' لسه ما بدأش');
       return;
     }
     started.forEach(function (x) {
       return lines.push(x);
     });
-    if (untouched) lines.push('والباقي ' + untouched + ' ' + restWord(untouched) + ' لسه ما بدأش');
+    if (untouched) lines.push('والباقي ' + durWord(untouched) + ' لسه ما بدأش');
   });
   if (!any) return [title + ' — كله خلص، مفيش حاجة لسه.'];
   return lines;
@@ -1730,7 +1740,7 @@ function projShortName(k) {
 /* تقرير على مستوى المشروع: اتنفذ / لسه */
 function projReport(g, keys) {
   var lines = [];
-  lines.push('تقرير ' + PROJ[g].label + ' — ' + DATA.length + ' دور في ' + BUILDINGS.length + ' عمارة');
+  lines.push('تقرير ' + PROJ[g].label + ' — ' + durWord(DATA.length) + ' في ' + BUILDINGS.length + ' عمارة');
   keys.forEach(function (k) {
     var c = sheetCounts(k);
     var rest = c.wip + c.late + c.empty;
@@ -1860,12 +1870,12 @@ function elecReport() {
     body.forEach(function (l) {
       return lines.push(l);
     });
-    lines.push('إجمالي ' + sec.n + ': ' + open + ' دور مفتوح (جاري ' + wip + ' · يمكن العمل به ' + rest + ')');
+    lines.push('إجمالي ' + sec.n + ': ' + durWord(open) + ' مفتوح (جاري ' + wip + ' · يمكن العمل به ' + rest + ')');
     tOpen += open;
     tWip += wip;
     tRest += rest;
   });
-  lines.push('الإجمالي: ' + tOpen + ' دور مفتوح (جاري ' + tWip + ' · يمكن العمل به ' + tRest + ')');
+  lines.push('الإجمالي: ' + durWord(tOpen) + ' مفتوح (جاري ' + tWip + ' · يمكن العمل به ' + tRest + ')');
   return lines;
 }
 
@@ -2371,7 +2381,7 @@ function answer(raw) {
     };
     _l6.unshift('أدوار لسه ما بدأش فيها أي بند:');
     _l6.push('');
-    _l6.push('الإجمالي — ' + _tot + ' دور من ' + DATA.length);
+    _l6.push('الإجمالي — ' + durWord(_tot) + ' من ' + DATA.length);
     return {
       lines: _l6,
       chips: []
@@ -2387,7 +2397,7 @@ function answer(raw) {
       return r[1];
     });
     var _lines5 = [];
-    _lines5.push('عمارة ' + b + ': ' + s.floors + ' أدوار · ' + s.floors * COLS.length + ' بند.');
+    _lines5.push('عمارة ' + b + ': ' + durWord(s.floors) + ' · ' + s.floors * COLS.length + ' بند.');
     _lines5.push('');
     _lines5.push('الإجمالي — عمارة ' + b + ': ' + compactTotal(s));
     if (active.length) _lines5.push('أدوار فيها شغل: ' + active.join('، '));
