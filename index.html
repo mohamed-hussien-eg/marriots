@@ -161,7 +161,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.4';
+var APP_VERSION = '2.5';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -741,6 +741,76 @@ var st = {
   prevScreen: null
 };
 
+/* ===== الـhistory: كل شاشة داخلية خطوة، والباك بيرجّع للرئيسية بدل ما يخرج من البرنامج ===== */
+var histDepth = 0;
+var histLock = false;
+function homeSnap() {
+  return {
+    screen: 'buildings',
+    b: null,
+    f: null,
+    q: '',
+    focus: null,
+    filter: null,
+    backQ: '',
+    prevScreen: null
+  };
+}
+function snapState() {
+  return {
+    screen: st.screen,
+    b: st.b,
+    f: st.f,
+    q: st.q,
+    focus: st.focus,
+    filter: st.filter,
+    backQ: st.backQ,
+    prevScreen: st.prevScreen
+  };
+}
+function applyState(s) {
+  histLock = true;
+  st.screen = s && s.screen ? s.screen : 'buildings';
+  st.b = s && s.b ? s.b : null;
+  st.f = s && s.f ? s.f : null;
+  st.q = s && s.q ? s.q : '';
+  st.focus = s && s.focus ? s.focus : null;
+  st.filter = s && s.filter ? s.filter : null;
+  st.backQ = s && s.backQ ? s.backQ : '';
+  st.prevScreen = s && s.prevScreen ? s.prevScreen : null;
+  render();
+  histLock = false;
+  if (st.screen === 'assistant') scrollChat();else window.scrollTo(0, 0);
+}
+function pushHist() {
+  if (histLock) return;
+  try {
+    history.pushState(snapState(), '');
+    histDepth++;
+  } catch (e) {}
+}
+function initHist() {
+  try {
+    history.replaceState(homeSnap(), '');
+    /* خطوة زيادة على الرئيسية عشان أول «باك» يفضل جوه البرنامج */
+    history.pushState(homeSnap(), '');
+    histDepth++;
+  } catch (e) {}
+  window.addEventListener('popstate', function (e) {
+    if (e.state) {
+      if (histDepth > 0) histDepth--;
+      applyState(e.state);
+      return;
+    }
+    /* مفيش خطوة قبل كده: منخرجش من البرنامج، نرجّع للرئيسية */
+    histDepth = 0;
+    try {
+      history.pushState(homeSnap(), '');
+    } catch (err) {}
+    applyState(homeSnap());
+  });
+}
+
 /* ====================== الرسم ====================== */
 function h(html) {
   var app = document.getElementById('app');
@@ -1050,6 +1120,7 @@ function openBuilding(b) {
   st.focus = null;
   st.filter = null;
   st.backQ = '';
+  pushHist();
   render();
   window.scrollTo(0, 0);
 }
@@ -1061,6 +1132,7 @@ function openBuildingFiltered(b, key) {
   st.backQ = st.q;
   st.q = '';
   st.focus = null;
+  pushHist();
   render();
   window.scrollTo(0, 0);
 }
@@ -1071,6 +1143,7 @@ function clearFilter() {
   st.b = null;
   st.q = st.backQ || '';
   st.backQ = '';
+  pushHist();
   render();
   window.scrollTo(0, 0);
 }
@@ -1083,10 +1156,18 @@ function openFloorAt(b, i, focusKey) {
   st.f = String(row[1]);
   st.q = '';
   st.focus = focusKey ? 'it_' + focusKey : null;
+  pushHist();
   render();
   if (!st.focus) window.scrollTo(0, 0);
 }
 function back() {
+  if (histDepth > 0) {
+    histDepth--;
+    try {
+      history.back();
+      return;
+    } catch (e) {}
+  }
   if (st.screen === 'assistant') {
     st.screen = 'buildings';
     st.q = '';
@@ -1769,12 +1850,12 @@ function elecReport() {
     body.forEach(function (l) {
       return lines.push(l);
     });
-    lines.push('إجمالي ' + sec.n + ': ' + open + ' دور مفتوح (جاري ' + wip + ' · لسه ما بدأش ' + rest + ')');
+    lines.push('إجمالي ' + sec.n + ': ' + open + ' دور مفتوح (جاري ' + wip + ' · يمكن العمل به ' + rest + ')');
     tOpen += open;
     tWip += wip;
     tRest += rest;
   });
-  lines.push('الإجمالي: ' + tOpen + ' دور مفتوح (جاري ' + tWip + ' · لسه ما بدأش ' + tRest + ')');
+  lines.push('الإجمالي: ' + tOpen + ' دور مفتوح (جاري ' + tWip + ' · يمكن العمل به ' + tRest + ')');
   return lines;
 }
 
@@ -2377,7 +2458,7 @@ function chatSeed() {
 function msgHtml(m) {
   if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
   var body = (m.lines || []).map(function (l) {
-    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
+    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
   }).join('');
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
@@ -2451,10 +2532,12 @@ function openAssistant() {
   st.q = '';
   st.filter = null;
   st.prevScreen = null;
+  pushHist();
   render();
   scrollChat();
 }
 bootSheet();
+initHist();
 
 </script>
 </body>
