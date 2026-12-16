@@ -139,6 +139,7 @@ svg{width:100%;height:100%;display:block}
 .msg.bot{background:#fff;border-bottom-right-radius:6px;margin-left:auto;margin-right:0}
 .msg.me{background:#E4EBF3;color:#1B3550;border-bottom-left-radius:6px;margin-right:auto;margin-left:0;font-weight:700}
 .msg .ln+.ln{margin-top:6px}
+.msg .ln.tot{font-weight:800;color:#1E3A57;margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -160,7 +161,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.3';
+var APP_VERSION = '2.4';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1348,7 +1349,8 @@ function blockFor(b, key, wantDate) {
     lines.push(l);
   });
   if (!c.wip) lines.push('مفيش جاري');
-  lines.push(compactTotal(c));
+  lines.push('');
+  lines.push('الإجمالي — ' + compactTotal(c));
   return lines;
 }
 /* إجمالي بند على مستوى الشيت كله */
@@ -1375,14 +1377,16 @@ function reportFor(b, key) {
       c.empty += s.empty;
       lines.push(floorLabel(r[1]) + ': تم ' + s.done + ' · جاري ' + s.wip + ' · لم يبدأ ' + (s.late + s.empty));
     });
-    lines.push(totalLine('إجمالي عمارة ' + b + ': ', c));
+    lines.push('');
+    lines.push('الإجمالي — عمارة ' + b + ': ' + totalLine('', c));
     var g = zeroCounts();
     DATA.forEach(function (r) {
       COLS.forEach(function (cc, i) {
         g[statusOf(String(r[2 + i] || ''))]++;
       });
     });
-    lines.push(totalLine('الإجمالي في كل العمارات: ', g));
+    lines.push('');
+    lines.push('الإجمالي — كل العمارات: ' + totalLine('', g));
     return lines;
   }
   var ks = keysOf(key);
@@ -1391,13 +1395,14 @@ function reportFor(b, key) {
       return lines.push(l);
     });
   });
+  lines.push('');
   if (ks.length > 1) {
-    lines.push(nameOf(key) + ' — الإجمالي في كل العمارات:');
+    lines.push('الإجمالي — كل العمارات:');
     ks.forEach(function (kk) {
       lines.push(itemName(kk) + ': ' + compactTotal(sheetCounts(kk)));
     });
   } else {
-    lines.push('الإجمالي في كل العمارات: ' + compactTotal(sheetCounts(ks[0])));
+    lines.push('الإجمالي — كل العمارات: ' + compactTotal(sheetCounts(ks[0])));
   }
   return lines;
 }
@@ -1513,7 +1518,7 @@ function mabaniLiveLines(bOnly) {
       if (hh === 'done') tH++;else if (qq === 'done' || qq === 'wip') tW++;else tR++;
     });
     out.push('');
-    out.push('تم تسليم المباني ' + tH + ' · جاري ' + tW + ' · لم يتم ' + tR);
+    out.push('الإجمالي — تم تسليم المباني ' + tH + ' · جاري ' + tW + ' · لم يتم ' + tR);
   }
   return out;
 }
@@ -1548,10 +1553,10 @@ function itemReport(ks, title, bOnly) {
   if (!any) return [title + (bOnly ? ' — لسه ما بدأش في العمارة دي' : ' — لسه ما بدأش في أي عمارة')];
   lines.push('');
   if (ks.length === 1) {
-    lines.push(finalLine(per[ks[0]]));
+    lines.push('الإجمالي — ' + finalLine(per[ks[0]]));
   } else {
     ks.forEach(function (k) {
-      lines.push(subName(k) + ': ' + finalLine(per[k]));
+      lines.push('الإجمالي — ' + subName(k) + ': ' + finalLine(per[k]));
     });
   }
   return lines;
@@ -1867,7 +1872,8 @@ function consolidatedBlock(k, withHeader) {
     lines.push(s);
   });
   if (restB) lines.push('والباقي ' + restB + ' عمارة لسه ما بدأش');
-  lines.push(finalLine(sheetCounts(k)));
+  lines.push('');
+  lines.push('الإجمالي — ' + finalLine(sheetCounts(k)));
   return lines;
 }
 /* تقرير مجمّع لبند أو مجموعة (بياض المحارة = ٣ بلوكات منفصلة) */
@@ -2273,7 +2279,8 @@ function answer(raw) {
       chips: []
     };
     _l6.unshift('أدوار لسه ما بدأش فيها أي بند:');
-    _l6.push('الإجمالي: ' + _tot + ' دور من ' + DATA.length);
+    _l6.push('');
+    _l6.push('الإجمالي — ' + _tot + ' دور من ' + DATA.length);
     return {
       lines: _l6,
       chips: []
@@ -2290,7 +2297,8 @@ function answer(raw) {
     });
     var _lines5 = [];
     _lines5.push('عمارة ' + b + ': ' + s.floors + ' أدوار · ' + s.floors * COLS.length + ' بند.');
-    _lines5.push('إجمالي عمارة ' + b + ': ' + compactTotal(s));
+    _lines5.push('');
+    _lines5.push('الإجمالي — عمارة ' + b + ': ' + compactTotal(s));
     if (active.length) _lines5.push('أدوار فيها شغل: ' + active.join('، '));
     if (wantDate) {
       var _ed = recentEdits(b, null, 6);
@@ -2369,7 +2377,7 @@ function chatSeed() {
 function msgHtml(m) {
   if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
   var body = (m.lines || []).map(function (l) {
-    return '<div class="ln">' + esc(l) + '</div>';
+    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
   }).join('');
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
