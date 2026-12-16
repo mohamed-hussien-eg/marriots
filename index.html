@@ -161,7 +161,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.5';
+var APP_VERSION = '2.6';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1553,8 +1553,18 @@ function concreteLiveLines(ks, bOnly) {
     });
     if (parts.length) out.push('عمارة ' + b + ' — ' + parts.join(' · '));else hidden++;
   });
-  if (!out.length) return [bOnly ? 'مفيش خرسانة جارية في عمارة ' + bOnly : 'مفيش خرسانة جارية دلوقتي'];
-  if (bOnly) out.push('اللي تحت الدور ده خلص');else if (hidden) out.push('الباقي مفيش فيه خرسانة جارية');
+  if (!out.length) out.push(bOnly ? 'مفيش خرسانة جارية في عمارة ' + bOnly : 'مفيش خرسانة جارية دلوقتي');
+  if (bOnly) {
+    out.push('اللي تحت الدور ده خلص');
+    return out;
+  }
+  if (hidden) out.push('الباقي مفيش فيه خرسانة جارية');
+  /* إجمالي على مستوى الشيت: الأسقف في سؤال الخرسانة، والبند نفسه لو السؤال عن بند واحد */
+  var tKey = ks.length === 1 ? ks[0] : 'concrete_slab';
+  var tName = tKey === 'concrete_col' ? 'الأعمدة' : 'الأسقف';
+  var sc = sheetCounts(tKey);
+  out.push('');
+  out.push('الإجمالي — ' + tName + ': تم ' + sc.done + ' · لم يتم ' + (sc.wip + sc.late + sc.empty));
   return out;
 }
 /* ===== أعمال المباني: جاري / تم تسليم المباني (شكل 2.1) ===== */
