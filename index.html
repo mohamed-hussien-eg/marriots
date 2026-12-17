@@ -140,6 +140,11 @@ svg{width:100%;height:100%;display:block}
 .msg.me{background:#E4EBF3;color:#1B3550;border-bottom-left-radius:6px;margin-right:auto;margin-left:0;font-weight:700}
 .msg .ln+.ln{margin-top:6px}
 .msg .ln.tot{font-weight:800;color:#1E3A57;margin-top:8px;font-size:14px;letter-spacing:-.3px}
+.win{background:#FDF3F1;border:1px solid #F3CDC4;border-radius:14px;padding:10px 12px;margin:10px 0}
+.win .ln{color:#6B4038}
+.win .ln:first-child{font-weight:800;color:#A23F28;font-size:14px;margin-bottom:6px}
+.win .ln:first-child:after{content:'مطلوب';display:inline-block;background:#C0563C;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 8px;margin-right:8px;vertical-align:middle;letter-spacing:0}
+.win .ln.tot{color:#A23F28;border-top:1px solid #F0CFC7;padding-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -161,7 +166,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.9';
+var APP_VERSION = '2.10';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1839,6 +1844,9 @@ var ELEC_SECTIONS = [{
   need: 'أدوار مطلوب تقفيل علب وشدادات بها',
   needTot: 'مطلوب تقفيل الكهرباء به'
 }];
+/* علامات بتقفل قسم «مطلوب» في ويندو أحمر خفيف — بتتشال وقت الرسم */
+var ELC_OPEN = '\u0001O';
+var ELC_CLOSE = '\u0001C';
 function elecGroups(sec, mode) {
   var out = [];
   BUILDINGS.forEach(function (b) {
@@ -1891,9 +1899,11 @@ function elecReport() {
     var n = elecCount(g);
     needAll += n;
     lines.push('');
+    lines.push(ELC_OPEN);
     lines.push(sec.need);
     elecPushList(lines, g, false);
     lines.push('بعدد إجمالي ' + durWord(n) + ' ' + sec.needTot);
+    lines.push(ELC_CLOSE);
   });
   lines.push('');
   lines.push('الإجمالي — ' + durWord(wipAll + needAll) + ' مفتوحة · جاري ' + wipAll + ' · مطلوب بدء ' + needAll);
@@ -2498,9 +2508,27 @@ function chatSeed() {
 }
 function msgHtml(m) {
   if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
-  var body = (m.lines || []).map(function (l) {
-    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 || l.indexOf('بعدد إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
-  }).join('');
+  var html = [],
+    inWin = false;
+  (m.lines || []).forEach(function (l) {
+    if (l === ELC_OPEN) {
+      if (!inWin) {
+        html.push('<div class="win">');
+        inWin = true;
+      }
+      return;
+    }
+    if (l === ELC_CLOSE) {
+      if (inWin) {
+        html.push('</div>');
+        inWin = false;
+      }
+      return;
+    }
+    html.push('<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 || l.indexOf('بعدد إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>');
+  });
+  if (inWin) html.push('</div>');
+  var body = html.join('');
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
   }).join('') + '</div>' : '';
