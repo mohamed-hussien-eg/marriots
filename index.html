@@ -161,7 +161,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.8';
+var APP_VERSION = '2.9';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1819,63 +1819,84 @@ function plasterDetail(mode) {
   return out;
 }
 
-/* ===== تقرير كهرباء الأدوار المفتوحة =====
-   قاعدة الأهلية: الدور يبقى «مطلوب» لما الشرط اللي قبله يخلص:
-   تسليم مباني = تم  → تأسيس كهرباء حوائط مطلوب
-   طرطشة وبؤج   = تم  → تقفيل كهرباء سقف وحوائط مطلوب
-   ولو الكهرباء نفسها «تم» يبقى الدور مقفول ومش بيظهر. */
+/* ===== تقرير كهرباء للأدوار الجاري العمل بها =====
+   الشكل اللي محمد طلبه (١٧/١٢) — أربع خانات بالترتيب:
+   ١) تأسيس كهرباء حوائط (جاري)  ٢) تقفيل كهرباء سقف وحوائط (جاري)
+   ٣) أدوار تأسيس مطلوب بدء العمل بها  ٤) أدوار مطلوب تقفيل علب وشدادات بها
+   والأهلية زي الأول: تسليم مباني = تم → تأسيس مطلوب · طرطشة وبؤج = تم → تقفيل مطلوب. */
 var ELEC_SECTIONS = [{
   k: 'foundation',
   gate: 'handover',
-  n: 'تأسيس كهرباء حوائط'
+  head: 'تأسيس كهرباء حوائط',
+  tot: 'إجمالي الأدوار الجاري تأسيسها كهرباء',
+  need: 'أدوار تأسيس مطلوب بدء العمل بها',
+  needTot: 'لم يتم بدء التأسيس به'
 }, {
   k: 'closure',
   gate: 'bogs',
-  n: 'تقفيل كهرباء سقف وحوائط'
+  head: 'بيان الأدوار الجاري تقفيل كهرباء سقف وحوائط',
+  tot: 'إجمالي عدد الأدوار الجاري تقفيل كهرباء به',
+  need: 'أدوار مطلوب تقفيل علب وشدادات بها',
+  needTot: 'مطلوب تقفيل الكهرباء به'
 }];
-function elecReport() {
-  var lines = ['تقرير كهرباء الأدوار المفتوحة'];
-  var tOpen = 0,
-    tWip = 0,
-    tRest = 0;
-  ELEC_SECTIONS.forEach(function (sec) {
-    var body = [];
-    var open = 0,
-      wip = 0,
-      rest = 0;
-    BUILDINGS.forEach(function (b) {
-      var picks = [];
-      (BY_BUILDING[String(b)] || []).forEach(function (r) {
-        if (statusOf(itemValue(r, sec.gate)) !== 'done') return;
-        var st = statusOf(itemValue(r, sec.k));
-        if (st === 'done') return;
-        open++;
-        if (st === 'wip') {
-          wip++;
-          picks.push(floorLabel(r[1]) + ' — جاري');
-        } else {
-          rest++;
-          picks.push(floorLabel(r[1]) + ' — لسه ما بدأش');
-        }
-      });
-      if (picks.length) {
-        body.push('عمارة ' + b);
-        picks.forEach(function (x) {
-          return body.push(x);
-        });
-      }
+function elecGroups(sec, mode) {
+  var out = [];
+  BUILDINGS.forEach(function (b) {
+    var rows = (BY_BUILDING[String(b)] || []).filter(function (r) {
+      var st = statusOf(itemValue(r, sec.k));
+      if (mode === 'wip') return st === 'wip';
+      return statusOf(itemValue(r, sec.gate)) === 'done' && st !== 'done' && st !== 'wip';
     });
-    lines.push(sec.n);
-    if (!body.length) lines.push('مفيش أدوار مفتوحة.');
-    body.forEach(function (l) {
-      return lines.push(l);
+    if (rows.length) out.push({
+      b: String(b),
+      rows: rows
     });
-    lines.push('إجمالي ' + sec.n + ': ' + durWord(open) + ' مفتوح (جاري ' + wip + ' · يمكن العمل به ' + rest + ')');
-    tOpen += open;
-    tWip += wip;
-    tRest += rest;
   });
-  lines.push('الإجمالي: ' + durWord(tOpen) + ' مفتوح (جاري ' + tWip + ' · يمكن العمل به ' + tRest + ')');
+  return out;
+}
+function elecCount(groups) {
+  var n = 0;
+  groups.forEach(function (g) {
+    n += g.rows.length;
+  });
+  return n;
+}
+function elecPushList(lines, groups, wip) {
+  if (!groups.length) {
+    lines.push('مفيش.');
+    return;
+  }
+  groups.forEach(function (g) {
+    lines.push('عمارة ' + g.b);
+    g.rows.forEach(function (r) {
+      lines.push(floorLabel(r[1]) + (wip ? ' - جاري' : ''));
+    });
+  });
+}
+function elecReport() {
+  var lines = ['تقرير كهرباء للأدوار الجاري العمل بها'];
+  var wipAll = 0,
+    needAll = 0;
+  ELEC_SECTIONS.forEach(function (sec) {
+    var g = elecGroups(sec, 'wip');
+    var n = elecCount(g);
+    wipAll += n;
+    lines.push('');
+    lines.push(sec.head);
+    elecPushList(lines, g, true);
+    lines.push(sec.tot + ': ' + durWord(n));
+  });
+  ELEC_SECTIONS.forEach(function (sec) {
+    var g = elecGroups(sec, 'need');
+    var n = elecCount(g);
+    needAll += n;
+    lines.push('');
+    lines.push(sec.need);
+    elecPushList(lines, g, false);
+    lines.push('بعدد إجمالي ' + durWord(n) + ' ' + sec.needTot);
+  });
+  lines.push('');
+  lines.push('الإجمالي — ' + durWord(wipAll + needAll) + ' مفتوحة · جاري ' + wipAll + ' · مطلوب بدء ' + needAll);
   return lines;
 }
 
@@ -2478,7 +2499,7 @@ function chatSeed() {
 function msgHtml(m) {
   if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
   var body = (m.lines || []).map(function (l) {
-    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
+    return '<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 || l.indexOf('بعدد إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>';
   }).join('');
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
