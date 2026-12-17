@@ -145,6 +145,26 @@ svg{width:100%;height:100%;display:block}
 .win .ln:first-child{font-weight:800;color:#A23F28;font-size:14px;margin-bottom:6px}
 .win .ln:first-child:after{content:'مطلوب';display:inline-block;background:#C0563C;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 8px;margin-right:8px;vertical-align:middle;letter-spacing:0}
 .win .ln.tot{color:#A23F28;border-top:1px solid #F0CFC7;padding-top:6px}
+.obrow{display:flex;align-items:center;gap:10px;width:100%;background:#FDF3F1;border:1px solid #F3CDC4;border-radius:16px;padding:13px 14px;margin:0 0 12px;box-shadow:0 4px 14px rgba(176,68,44,.08);font:inherit;text-align:right;cursor:pointer}
+.obrow .obi{width:32px;height:32px;border-radius:11px;background:#C0563C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:0 0 auto}
+.obrow .obt{flex:1;font-weight:800;font-size:14.5px;color:#A23F28}
+.obrow .obc{background:#C0563C;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px}
+.obwin{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(23,38,54,.42);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.obsheet{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:82vh;overflow:auto;box-shadow:0 20px 50px rgba(20,35,50,.3)}
+.obhd{display:flex;align-items:center;gap:8px;padding:14px;border-bottom:1px solid #EDF2F7;position:sticky;top:0;background:#fff}
+.obhd .t{font-size:15px;font-weight:800;flex:1}
+.obhd .x{background:none;border:0;color:#8A97A4;font-size:18px;font-weight:800;cursor:pointer;padding:2px 6px}
+.obsub{font-size:11px;color:#8A97A4;padding:8px 14px 0}
+.obtable{width:100%;border-collapse:collapse;table-layout:fixed;margin:6px 0 10px}
+.obtable th{background:#F3F7FC;color:#54636F;font-weight:800;font-size:10.5px;text-align:right;padding:8px 4px;border-bottom:1px solid #E2EAF2}
+.obtable td{text-align:right;padding:8px 4px;font-size:11.5px;font-weight:700;color:#2B3946;line-height:1.65;border-bottom:1px solid #F0F4F8;vertical-align:top;overflow-wrap:break-word}
+.obtable tr:last-child td{border-bottom:0}
+.obtable td.on{width:14px;color:#8A97A4;font-size:9.5px}
+.obtable td.ot{width:56px;font-size:10px;white-space:nowrap}
+.obtable td.os{width:58px;font-size:10px}
+.obtable td.od{width:62px;font-size:9.5px;color:#4E5F6E;white-space:nowrap}
+.opill{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
+.opill.open{background:#FBE7E3;color:#B0442C}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -166,7 +186,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.10';
+var APP_VERSION = '2.11';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -176,6 +196,7 @@ var APP_VERSION = '2.10';
    القراءة من تاب «موقف التشطيبات» بنفس صلاحيات الشيت الحالية (قراءة بس، مفيش أي تعديل).
    ================================================================================ */
 var DATA = [];
+var OBST = [];
 var COLS = ['concrete_col', 'concrete_slab', 'quality', 'qad', 'handover', 'foundation', 'bogs', 'closure', 'mlo_ceiling', 'mlo_walls'];
 var ITEMS = [{
   k: 'concrete_col',
@@ -321,7 +342,8 @@ function writeCache() {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
       at: sheet.at,
-      data: DATA
+      data: DATA,
+      obst: OBST
     }));
   } catch (e) {}
 }
@@ -385,7 +407,54 @@ function parseSheet(obj) {
   for (var j = hi + 1; j < rows.length; j++) {
     if (_loop()) continue;
   }
+  OBST = parseObstacles(rows, hi);
   return out;
+}
+/* جدول «معوقات المشروع» اللي فوق صفوف الأدوار في نفس التاب — قراءة بس */
+function parseObstacles(rows, hi) {
+  var hIdx = -1,
+    i, j;
+  for (i = 0; i < hi; i++) {
+    var cs0 = rows[i].c || [];
+    for (j = 0; j < cs0.length; j++) {
+      if (cellVal(cs0[j]) === 'البند') {
+        hIdx = i;
+        break;
+      }
+    }
+    if (hIdx >= 0) break;
+  }
+  if (hIdx < 0) return [];
+  var h = rows[hIdx].c || [];
+  var mi = -1,
+    mt = -1,
+    ms = -1,
+    md = -1;
+  for (j = 0; j < h.length; j++) {
+    var v = cellVal(h[j]);
+    if (v === 'البند') mi = j;else if (v === 'النوع') mt = j;else if (v === 'الحالة') ms = j;else if (v.indexOf('تاريخ') === 0) md = j;
+  }
+  var out = [];
+  for (i = hIdx + 1; i < hi; i++) {
+    var cs = rows[i].c || [];
+    var item = mi >= 0 ? cellVal(cs[mi]) : '';
+    if (!item) continue;
+    out.push({
+      n: cellVal(cs[0]),
+      item: item,
+      type: mt >= 0 ? cellVal(cs[mt]) : '',
+      status: ms >= 0 ? cellVal(cs[ms]) : '',
+      date: md >= 0 ? cellVal(cs[md]) : ''
+    });
+  }
+  return out;
+}
+function obstOpenCount() {
+  var n = 0;
+  OBST.forEach(function (o) {
+    if (o.status === 'قائم') n++;
+  });
+  return n;
 }
 function sheetFailed(msg) {
   if (sheet.state === 'live') return;
@@ -441,6 +510,7 @@ function bootSheet() {
   var cached = readCache();
   if (cached) {
     DATA = cached.data;
+    OBST = cached.obst || [];
     sheet.at = cached.at || 0;
     sheet.state = 'cached';
     rebuildIndex();
@@ -743,7 +813,8 @@ var st = {
   focus: null,
   filter: null,
   backQ: '',
-  prevScreen: null
+  prevScreen: null,
+  obst: false
 };
 
 /* ===== الـhistory: كل شاشة داخلية خطوة، والباك بيرجّع للرئيسية بدل ما يخرج من البرنامج ===== */
@@ -860,7 +931,7 @@ function paintHeader() {
   var t = headerTitle();
   var back = st.screen !== 'buildings' ? '<button class="iback" onclick="back()" aria-label="رجوع">' + IC.back + '</button>' : '<span class="iback ghost"></span>';
   var el = document.getElementById('hd');
-  el.innerHTML = '<div class="hdrow">' + back + '<div class="httl"><h1>' + esc(t.t) + '</h1><div class="tiny muted">' + esc(t.s) + '</div></div>' + '<span class="ver">' + APP_VERSION + '</span>' + '</div>' + (st.screen === 'assistant' ? '' : '<div class="sbox">' + IC.search + '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر: 159 · التالت · بؤج · تسليم" oninput="onSearch(this.value)">' + '<button id="qx" class="qx" onclick="clearSearch()" aria-label="مسح">' + IC.x + '</button>' + '</div>');
+  el.innerHTML = '<div class="hdrow">' + back + '<div class="httl"><h1>' + esc(t.t) + '</h1><div class="tiny muted">' + esc(t.s) + '</div></div>' + '<span class="ver">' + APP_VERSION + '</span>' + '</div>';
   var inp = document.getElementById('q');
   if (inp) inp.value = st.q;
   var qx = document.getElementById('qx');
@@ -981,7 +1052,30 @@ function viewBuildings() {
     return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + bogsDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
   }).join('');
   var t = whenText(sheet.at);
-  return '<div class="wrap">' + assistantBar() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + durWord(TOTAL_ROWS) + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
+  return '<div class="wrap">' + assistantBar() + obstRow() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + durWord(TOTAL_ROWS) + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>' + (st.obst ? obstWindow() : '');
+}
+function obstRow() {
+  if (!OBST.length) return '';
+  var n = obstOpenCount();
+  return '<button class="obrow" onclick="openObst()">' + '<span class="obi">!</span>' + '<span class="obt">معوقات المشروع</span>' + '<span class="obc">' + n + '</span>' + IC.chev + '</button>';
+}
+function obstWindow() {
+  var rows = OBST.map(function (o, i) {
+    var cls = o.status === 'قائم' ? 'opill open' : 'opill';
+    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(o.status) + '</span></td>' + '<td class="od">' + esc(o.date) + '</td>' + '</tr>';
+  }).join('');
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — ' + durWord(OBST.length) + '، منهم ' + obstOpenCount() + ' «قائم»</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:56px"><col style="width:58px"><col style="width:62px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+}
+function openObst() {
+  st.obst = true;
+  render();
+}
+function closeObst() {
+  st.obst = false;
+  render();
+}
+function obstBg(e) {
+  if (e && e.target && e.target.className === 'obwin') closeObst();
 }
 function viewFloors() {
   var all = BY_BUILDING[String(st.b)] || [];
@@ -1563,7 +1657,6 @@ function concreteLiveLines(ks, bOnly) {
     out.push('اللي تحت الدور ده خلص');
     return out;
   }
-  if (hidden) out.push('الباقي مفيش فيه خرسانة جارية');
   /* إجمالي على مستوى الشيت: الأسقف في سؤال الخرسانة، والبند نفسه لو السؤال عن بند واحد */
   var tKey = ks.length === 1 ? ks[0] : 'concrete_slab';
   var tName = tKey === 'concrete_col' ? 'الأعمدة' : 'الأسقف';
