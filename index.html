@@ -205,15 +205,68 @@ svg{width:100%;height:100%;display:block}
 .plho .b{font-weight:800;font-size:13.5px;color:var(--ink)}
 .plho .f{font-size:11.5px;color:#8A7A5B;margin-top:3px;line-height:1.55}
 .pltg{background:#FFF1D6;color:#8A5A12;font-size:11px;font-weight:800;border-radius:9px;padding:4px 8px;white-space:nowrap}
+/* ===== بوابة الدخول ===== */
+body.gated #app,body.gated #fab{display:none!important}
+#gate{position:fixed;inset:0;z-index:900;background:#F4F7FB;overflow:auto;-webkit-overflow-scrolling:touch}
+#gate .gw{max-width:412px;margin:0 auto;padding:26px 16px 40px}
+#gate .glogo{width:62px;height:62px;border-radius:19px;background:#23415F;color:#fff;font-size:25px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+#gate h1{font-size:21px;margin:0;text-align:center;color:#26333F}
+#gate .gsub{font-size:12.5px;color:#7D8B99;margin:7px 0 20px;text-align:center;direction:ltr}
+#gate .gcard{background:#fff;border:1px solid #E1EAF3;border-radius:18px;padding:16px;box-shadow:0 6px 18px rgba(45,75,110,.06);margin-bottom:14px}
+#gate .gsteps{margin:0 0 14px;padding:0;list-style:none;direction:ltr}
+#gate .gstep{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+#gate .gnum{width:22px;height:22px;border-radius:50%;background:#E3EEF8;color:#2E6FA8;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 22px;margin-top:1px}
+#gate .gnum.now{background:#23415F;color:#fff}
+#gate .gtxt{font-size:13px;font-weight:800;color:#33475B;line-height:1.45;text-align:left}
+#gate .gtxt span{display:block;font-size:11.5px;color:#9AA9B8;font-weight:600;margin-top:2px}
+#gate .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:800;font-family:inherit;margin-top:10px;cursor:pointer}
+#gate .gb1{background:#23415F;color:#fff}
+#gate .gb2{background:#fff;color:#26333F;border:1.5px solid #D7E3EF;box-shadow:0 2px 6px rgba(45,75,110,.06)}
+#gate .gbtn[disabled]{opacity:.6}
+#gate .gg{font-weight:800;color:#4285F4}
+#gate .grow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F8FBFE;border:1px solid #E1EAF3;border-radius:12px;padding:10px 12px;direction:ltr}
+#gate .grow b{font-size:12px;color:#33475B;direction:rtl}
+#gate .grow i{font-size:12px;color:#7D8B99;font-style:normal}
+#gate .gin{width:100%;border:1.5px solid #D7E3EF;border-radius:14px;padding:13px;font-size:17px;letter-spacing:3px;text-align:center;color:#23415F;font-weight:800;background:#FBFDFF;font-family:inherit;direction:ltr;text-transform:uppercase;margin-top:6px}
+#gate label{display:block;font-size:12.5px;font-weight:800;color:#33475B;margin:14px 0 0;direction:ltr}
+#gate .gmsg{border-radius:14px;padding:11px 13px;font-size:12.5px;font-weight:800;margin-top:12px;line-height:1.6}
+#gate .gbad{background:#FDF2EF;color:#C0392B;border:1.5px solid #E9A79A}
+#gate .gwarn{background:#FFFDF8;color:#8A5A12;border:1.5px solid #F0D9A8}
+#gate .ggray{background:#F4F6F8;color:#7A8794;border:1.5px solid #E3E8ED}
+#gate .gok{background:#F1FAF5;color:#2F7D5B;border:1.5px solid #BFE3D2}
+#gate .gnote{font-size:11.5px;color:#7D8B99;line-height:1.75;text-align:center;margin-top:11px;direction:ltr}
+#gate .gtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#gate .gtop h1{text-align:right;font-size:19px}
+#gate .gplus{border:1px solid #D7E3EF;background:#F8FBFE;color:#23415F;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;font-family:inherit}
+#gate .gsect{font-size:12.5px;font-weight:800;color:#33475B;margin:20px 0 2px;display:flex;align-items:center;justify-content:space-between}
+#gate .gsect span{font-size:11px;font-weight:800;color:#9AA9B8}
+#gate .gline{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #EEF3F8;direction:ltr}
+#gate .gline:last-child{border-bottom:0}
+#gate .gmail{font-size:12.5px;color:#33475B;font-weight:700;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+#gate .gmail.mut{color:#9AA9B8;font-weight:600}
+#gate .gcode{font-size:13px;font-weight:800;letter-spacing:1.2px;color:#23415F;direction:ltr;flex:0 0 auto}
+#gate .gcode.none{color:#B6C3D0;letter-spacing:0;font-weight:700}
+#gate .gx{border:1px solid #E9A79A;background:#FDF2EF;color:#C0392B;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;font-family:inherit;flex:0 0 auto}
+#gate .gm{border:1px solid #D7E3EF;background:#F8FBFE;color:#23415F;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;font-family:inherit;flex:0 0 auto}
+#gate .gback{border:0;background:none;color:#2E6FA8;font-size:12.5px;font-weight:800;font-family:inherit;padding:6px 0;margin-top:10px}
+#gate .gempty{font-size:12px;color:#9AA9B8;padding:14px 0;text-align:center}
+.adm{position:relative;flex:0 0 auto;width:34px;height:34px;border-radius:11px;border:1px solid #D7E3EF;background:#F2F8FF;color:#23415F;display:flex;align-items:center;justify-content:center;padding:0;margin-right:2px}
+.adm svg{width:17px;height:17px}
+.adm i{position:absolute;top:-5px;left:-5px;min-width:17px;height:17px;border-radius:9px;background:#C0392B;color:#fff;font-size:10.5px;font-weight:800;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
 </style>
 </head>
 <body>
+<div id="gate"></div>
 <div id="app"><div class="hd" id="hd"></div><div id="body"></div></div>
 <button id="fab" onclick="openAssistant()" aria-label="help me"><span>help me</span></button>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 'use strict';
 
-var APP_VERSION = '2.16';
+var APP_VERSION = '2.17';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -2965,8 +3018,383 @@ function openAssistant() {
   render();
   scrollChat();
 }
-bootSheet();
-initHist();
+/* ====================== بوابة الدخول: جوجل + كود من محمد ======================
+   الشاشات الخارجية English، شاشة «المستخدمين» عربي وبتظهر لمحمد لوحده.
+   التطبيق نفسه (القراءة من الشيت) زي ما هو — مفيش أي كتابة في الشيت.
+   ========================================================================== */
+var MRS_CFG = {
+  apiKey: 'AIzaSyAeKPzs4gzp_kNxIow3uu6awbaaL7CNVKQ',
+  authDomain: 'family-score-673c3.firebaseapp.com',
+  projectId: 'family-score-673c3',
+  storageBucket: 'family-score-673c3.firebasestorage.app',
+  messagingSenderId: '1036776256917',
+  appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
+};
+var MRS_ADMIN_EMAILS = ['mhtcivil7@gmail.com', 'mohamedhussein.elmotaheda.alex@gmail.com'];
+var MRS_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+var MRS = {
+  auth: null, db: null, user: null, admin: false, booted: false,
+  screen: 'signin', msg: '', msgKind: 'warn', busy: false,
+  reqs: [], users: [], pend: 0, denied: false
+};
+function mrsEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function mrsMail(m) {
+  m = String(m || '');
+  var at = m.indexOf('@');
+  if (at < 1) return m;
+  var n = m.slice(0, at), d = m.slice(at);
+  if (n.length <= 4) return n.charAt(0) + '****' + d;
+  return n.slice(0, Math.min(4, n.length - 1)) + '****' + d;
+}
+function mrsIsAdmin(email) {
+  return MRS_ADMIN_EMAILS.indexOf(String(email || '').toLowerCase()) >= 0;
+}
+function mrsNewCode() {
+  var s = '';
+  for (var i = 0; i < 8; i++) s += MRS_ALPHA.charAt(Math.floor(Math.random() * MRS_ALPHA.length));
+  return s.slice(0, 4) + '-' + s.slice(4);
+}
+function mrsNorm(v) {
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+function mrsDash(id) {
+  return id.length > 4 ? id.slice(0, 4) + '-' + id.slice(4) : id;
+}
+function mrsInApp() {
+  var u = navigator.userAgent || '';
+  return /WhatsApp|Instagram|FBAN|FBAV|Line\/|Twitter/i.test(u);
+}
+function mrsMount(html) {
+  var g = document.getElementById('gate');
+  if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
+  g.innerHTML = '<div class="gw">' + html + '</div>';
+}
+function mrsMsgBox() {
+  if (!MRS.msg) return '';
+  return '<div class="gmsg g' + MRS.msgKind + '">' + mrsEsc(MRS.msg) + '</div>';
+}
+function mrsSetMsg(t, k) { MRS.msg = t || ''; MRS.msgKind = k || 'warn'; }
+function mrsPaintSignin() {
+  var steps =
+    '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>' +
+    '<div class="gstep"><div class="gnum">2</div><div class="gtxt">Request code<span>Sent to you by Mohamed</span></div></div>' +
+    '<div class="gstep"><div class="gnum">3</div><div class="gtxt">Sign in to application<span>Enter the code once</span></div></div>';
+  var warn = mrsInApp() ? '<div class="gmsg gwarn">Open this link in Chrome or Safari to sign in with Google.</div>' : '';
+  mrsMount(
+    '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Protected application</div>' +
+    '<div class="gcard"><div class="gsteps">' + steps + '</div>' +
+    '<button class="gbtn gb2" onclick="mrsSignIn()"' + (MRS.busy ? ' disabled' : '') + '><span class="gg">G</span> Sign in with Google</button>' +
+    warn + mrsMsgBox() + '</div>'
+  );
+}
+function mrsPaintCode() {
+  var email = MRS.user && MRS.user.email ? MRS.user.email : '';
+  var head = '<div class="grow"><b>Your Google account</b><i>' + mrsEsc(email) + '</i></div>';
+  var warn = MRS.denied
+    ? '<div class="gmsg ggray">This account has been revoked — ask Mohamed for a new one.</div>'
+    : '<div class="gmsg gwarn">Your email is not activated yet — request the code from Mohamed</div>';
+  mrsMount(
+    '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Signed in with Google</div>' +
+    '<div class="gcard">' + head + warn +
+    '<label>Access code</label>' +
+    '<input class="gin" id="gcode" inputmode="latin" autocomplete="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX">' +
+    '<button class="gbtn gb1" onclick="mrsUseCode()"' + (MRS.busy ? ' disabled' : '') + '>Sign in to application</button>' +
+    '<button class="gbtn gb2" onclick="mrsRequestCode()"' + (MRS.busy ? ' disabled' : '') + '>Request code</button>' +
+    mrsMsgBox() +
+    '<div class="gnote">The code is sent by Mohamed on WhatsApp. Each code works once.</div></div>' +
+    '<div class="gcard"><div style="font-size:12.5px;font-weight:800;color:#33475B;margin-bottom:2px">If the code is wrong or revoked</div>' +
+    '<div class="gmsg gbad">Wrong code — check it and try again</div>' +
+    '<div class="gmsg ggray">This code has been revoked — ask Mohamed for a new one</div>' +
+    '<div class="gmsg ggray">This code has already been used — each code works once</div></div>'
+  );
+  var inp = document.getElementById('gcode');
+  if (inp) {
+    inp.addEventListener('input', function () {
+      var v = mrsNorm(this.value);
+      this.value = mrsDash(v);
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') mrsUseCode(); });
+  }
+}
+function mrsPaint() {
+  if (MRS.screen === 'admin') { mrsPaintAdmin(); return; }
+  if (MRS.screen === 'code') { mrsPaintCode(); return; }
+  mrsPaintSignin();
+}
+function mrsFatal(t) {
+  mrsMount('<div class="glogo">M</div><h1>Marriots</h1><div class="gcard">' +
+    '<div class="gmsg gbad">' + mrsEsc(t) + '</div>' +
+    '<button class="gbtn gb1" onclick="location.reload()">Reload</button></div>');
+}
+function mrsStart() {
+  document.body.className += ' gated';
+  mrsMount('<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Loading…</div>');
+  if (!window.firebase || !firebase.initializeApp) {
+    mrsFatal('Sign-in could not load. Check your connection and reload the page.');
+    return;
+  }
+  try {
+    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(MRS_CFG);
+    MRS.auth = firebase.auth();
+    MRS.db = firebase.firestore();
+    MRS.auth.onAuthStateChanged(function (u) { mrsOnAuth(u); });
+  } catch (e) {
+    mrsFatal('Sign-in is not available right now. Reload the page.');
+  }
+}
+function mrsSignIn() {
+  if (MRS.busy || !MRS.auth) return;
+  MRS.busy = true; mrsSetMsg(''); mrsPaint();
+  var provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  MRS.auth.signInWithPopup(provider).catch(function (err) {
+    MRS.busy = false;
+    var c = err && err.code ? err.code : '';
+    if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
+      mrsSetMsg('Opening Google sign-in…', 'ok');
+      mrsPaint();
+      MRS.auth.signInWithRedirect(provider);
+      return;
+    }
+    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') { mrsPaint(); return; }
+    if (c === 'auth/unauthorized-domain') mrsSetMsg('This address is not authorized for Google sign-in yet.', 'bad');
+    else if (c === 'auth/network-request-failed') mrsSetMsg('Network problem — check your connection and try again.', 'bad');
+    else if (c === 'auth/operation-not-allowed') mrsSetMsg('Google sign-in is not enabled yet.', 'bad');
+    else mrsSetMsg('Could not sign in with Google — try again.', 'bad');
+    mrsPaint();
+  });
+}
+function mrsUserRef(uid) { return MRS.db.collection('marriots_users').doc(uid); }
+function mrsOnAuth(u) {
+  MRS.busy = false;
+  if (!u) {
+    MRS.user = null; MRS.admin = false; MRS.screen = 'signin'; MRS.denied = false;
+    mrsSetMsg(''); mrsPaint(); return;
+  }
+  MRS.user = u;
+  MRS.admin = mrsIsAdmin(u.email);
+  if (MRS.admin) { mrsBoot(true); return; }
+  mrsCheckUser();
+}
+function mrsCheckUser() {
+  var u = MRS.user;
+  mrsUserRef(u.uid).get().then(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    if (d && d.state === 'active') { mrsBoot(false); return; }
+    MRS.denied = !!(d && d.state === 'revoked');
+    MRS.screen = 'code';
+    mrsPaint();
+  }).catch(function (err) {
+    var perm = err && (err.code === 'permission-denied' || /insufficient permission/i.test(err.message || ''));
+    MRS.screen = 'code';
+    if (perm) mrsSetMsg('Access check failed — ask Mohamed to activate your email.', 'gray');
+    else mrsSetMsg('Connection problem — try again.', 'bad');
+    mrsPaint();
+  });
+}
+function mrsRequestCode() {
+  if (MRS.busy || !MRS.user) return;
+  MRS.busy = true; mrsSetMsg(''); mrsPaint();
+  var u = MRS.user, now = Date.now();
+  var batch = MRS.db.batch();
+  batch.set(MRS.db.collection('marriots_requests').doc(u.uid), { email: u.email || '', name: u.displayName || '', at: now, state: 'pending' }, { merge: true });
+  batch.set(mrsUserRef(u.uid), { email: u.email || '', name: u.displayName || '', state: 'pending', askedAt: now }, { merge: true });
+  batch.commit().then(function () {
+    MRS.busy = false;
+    mrsSetMsg('Request sent — Mohamed has been notified. He will send you the code on WhatsApp.', 'ok');
+    mrsPaint();
+  }).catch(function () {
+    MRS.busy = false;
+    mrsSetMsg('Could not send the request — try again.', 'bad');
+    mrsPaint();
+  });
+}
+function mrsUseCode() {
+  if (MRS.busy || !MRS.user) return;
+  var inp = document.getElementById('gcode');
+  var id = mrsNorm(inp ? inp.value : '');
+  if (id.length !== 8) { mrsSetMsg('Wrong code — check it and try again', 'bad'); mrsPaint(); return; }
+  MRS.busy = true; mrsSetMsg(''); mrsPaint();
+  var u = MRS.user;
+  var codeRef = MRS.db.collection('marriots_codes').doc(id);
+  MRS.db.runTransaction(function (tr) {
+    return tr.get(codeRef).then(function (snap) {
+      if (!snap.exists) throw new Error('bad');
+      var d = snap.data() || {};
+      if (d.state === 'revoked') throw new Error('revoked');
+      if (d.state === 'used' && d.usedBy && d.usedBy !== u.uid) throw new Error('used');
+      if (d.forUid && d.forUid !== u.uid) throw new Error('used');
+      tr.set(codeRef, { state: 'used', usedBy: u.uid, usedEmail: u.email || '', usedAt: Date.now() }, { merge: true });
+      tr.set(mrsUserRef(u.uid), { email: u.email || '', name: u.displayName || '', state: 'active', code: mrsDash(id), codeId: id, activatedAt: Date.now() }, { merge: true });
+    });
+  }).then(function () { MRS.busy = false; mrsBoot(false); }).catch(function (err) {
+    MRS.busy = false;
+    var m = err && err.message ? err.message : '';
+    if (m === 'revoked') mrsSetMsg('This code has been revoked — ask Mohamed for a new one', 'gray');
+    else if (m === 'used') mrsSetMsg('This code has already been used — each code works once', 'gray');
+    else if (m === 'bad') mrsSetMsg('Wrong code — check it and try again', 'bad');
+    else if (err && err.code === 'permission-denied') mrsSetMsg('This code cannot be used on this email — ask Mohamed.', 'gray');
+    else mrsSetMsg('Could not sign in — try again.', 'bad');
+    mrsPaint();
+  });
+}
+function mrsBoot(isAdmin) {
+  if (MRS.booted) return;
+  MRS.booted = true;
+  MRS.admin = !!isAdmin;
+  var g = document.getElementById('gate');
+  if (g && g.parentNode) g.parentNode.removeChild(g);
+  document.body.className = document.body.className.replace(/\bgated\b/g, '');
+  try { bootSheet(); initHist(); } catch (e) {}
+  if (MRS.admin) {
+    try {
+      var ph = paintHeader;
+      paintHeader = function () { ph.apply(null, arguments); mrsHeaderBadge(); };
+    } catch (e) {}
+    mrsWatchPending();
+  }
+}
+var MRS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.6 20c0-3.7 3.3-6.1 7.4-6.1s7.4 2.4 7.4 6.1"/></svg>';
+function mrsHeaderBadge() {
+  if (!MRS.admin) return;
+  var hd = document.getElementById('hd');
+  if (!hd) return;
+  var row = hd.querySelector('.hdrow');
+  if (!row) return;
+  var b = row.querySelector('.adm');
+  if (!b) {
+    b = document.createElement('button');
+    b.className = 'adm';
+    b.setAttribute('onclick', 'mrsOpenAdmin()');
+    b.setAttribute('aria-label', 'المستخدمين');
+    b.innerHTML = MRS_ICON + '<i style="display:none">0</i>';
+    var ver = row.querySelector('.ver');
+    if (ver && ver.parentNode) ver.parentNode.insertBefore(b, ver); else row.appendChild(b);
+  }
+  var n = b.querySelector('i');
+  if (n) {
+    if (MRS.pend > 0) { n.style.display = 'flex'; n.textContent = String(MRS.pend); }
+    else n.style.display = 'none';
+  }
+}
+function mrsWatchPending() {
+  try {
+    MRS.db.collection('marriots_requests').where('state', '==', 'pending').onSnapshot(function (s) {
+      MRS.pend = s.size;
+      mrsHeaderBadge();
+    }, function () {});
+  } catch (e) {}
+}
+function mrsOpenAdmin() {
+  MRS.screen = 'admin';
+  MRS.msg = '';
+  if (document.body.className.indexOf('gated') < 0) document.body.className += ' gated';
+  MRS.adminLoading = true;
+  mrsPaintAdmin();
+  mrsLoadAdmin();
+}
+function mrsCloseAdmin() {
+  MRS.screen = 'app';
+  var g = document.getElementById('gate');
+  if (g && g.parentNode) g.parentNode.removeChild(g);
+  document.body.className = document.body.className.replace(/\bgated\b/g, '');
+  mrsHeaderBadge();
+}
+function mrsLoadAdmin() {
+  var users = [], reqs = [];
+  MRS.db.collection('marriots_users').get().then(function (s) {
+    s.forEach(function (d) { var v = d.data() || {}; v.uid = d.id; users.push(v); });
+    return MRS.db.collection('marriots_requests').get();
+  }).then(function (s) {
+    s.forEach(function (d) { var v = d.data() || {}; v.uid = d.id; reqs.push(v); });
+    MRS.users = users; MRS.reqs = reqs; MRS.adminLoading = false;
+    MRS.pend = 0;
+    for (var i = 0; i < reqs.length; i++) if (reqs[i].state === 'pending') MRS.pend++;
+    mrsHeaderBadge();
+    mrsPaintAdmin();
+  }).catch(function (err) {
+    MRS.adminLoading = false;
+    mrsSetMsg('مش قادر أقرأ القايمة — ' + ((err && err.code) || 'خطأ'), 'bad');
+    mrsPaintAdmin();
+  });
+}
+function mrsPaintAdmin() {
+  var h = '<div class="gtop"><div><h1>المستخدمين</h1><div class="gsub" style="text-align:right;direction:rtl;margin:6px 0 0">شاشة الأدمن — لمحمد لوحده</div></div>' +
+    '<button class="gplus" onclick="mrsNewCode()">+ كود جديد</button></div>';
+  if (MRS.adminLoading) {
+    mrsMount(h + '<div class="gcard"><div class="gempty">جاري التحميل…</div></div>');
+    return;
+  }
+  var reqs = [], users = MRS.users || [], reqsAll = MRS.reqs || [], i, u;
+  for (i = 0; i < reqsAll.length; i++) {
+    var r = reqsAll[i];
+    if (r.state !== 'pending' && r.state !== 'coded') continue;
+    var match = null;
+    for (var j = 0; j < users.length; j++) if (users[j].uid === r.uid) { match = users[j]; break; }
+    if (match && match.state === 'active') continue;
+    reqs.push(r);
+  }
+  h += '<div class="gsect">الطلبات <span>' + reqs.length + ' طلب</span></div><div class="gcard" style="padding:2px 14px">';
+  if (!reqs.length) h += '<div class="gempty">مفيش طلبات جديدة</div>';
+  for (i = 0; i < reqs.length; i++) {
+    var rr = reqs[i], cd = '';
+    for (var k = 0; k < users.length; k++) if (users[k].uid === rr.uid && users[k].code) { cd = users[k].code; break; }
+    h += '<div class="gline"><span class="gmail">' + mrsEsc(rr.email || '') + '</span>' +
+      (cd ? '<span class="gcode">' + mrsEsc(cd) + '</span>' : '<button class="gm" onclick="mrsGenFor(\'' + mrsEsc(rr.uid) + '\')">اعمل كود</button>') +
+      '</div>';
+  }
+  h += '</div><div class="gsect">المستخدمين <span>' + users.length + ' مستخدم</span></div><div class="gcard" style="padding:2px 14px">';
+  if (!users.length) h += '<div class="gempty">لسه محدش دخل</div>';
+  for (i = 0; i < users.length; i++) {
+    u = users[i];
+    var isAdm = mrsIsAdmin(u.email);
+    var code = u.code ? '<span class="gcode">' + mrsEsc(u.code) + '</span>' : '<span class="gcode none">' + (isAdm ? 'أدمن' : 'مفيش كود') + '</span>';
+    var act = '';
+    if (isAdm) act = '';
+    else if (u.state === 'revoked') act = '<button class="gm" onclick="mrsActivate(\'' + mrsEsc(u.uid) + '\')">فعّال</button>';
+    else act = '<button class="gx" onclick="mrsRevoke(\'' + mrsEsc(u.uid) + '\')">إلغاء</button>';
+    h += '<div class="gline"><span class="gmail' + (isAdm ? ' mut' : '') + '">' + mrsEsc(u.email || '') + '</span>' + code + act + '</div>';
+  }
+  h += '</div>' + mrsMsgBox() + '<button class="gback" onclick="mrsCloseAdmin()">رجوع للتطبيق</button>';
+  mrsMount(h);
+}
+function mrsGenFor(uid) {
+  var email = '', i;
+  for (i = 0; i < (MRS.reqs || []).length; i++) if (MRS.reqs[i].uid === uid) email = MRS.reqs[i].email || '';
+  for (i = 0; i < (MRS.users || []).length; i++) if (MRS.users[i].uid === uid && !email) email = MRS.users[i].email || '';
+  var code = mrsNewCode(), id = mrsNorm(code);
+  var b = MRS.db.batch();
+  b.set(MRS.db.collection('marriots_codes').doc(id), { code: code, state: 'new', forUid: uid, forEmail: email, createdAt: Date.now() });
+  b.set(MRS.db.collection('marriots_users').doc(uid), { email: email, state: 'coded', code: code, codeId: id, codedAt: Date.now() }, { merge: true });
+  b.set(MRS.db.collection('marriots_requests').doc(uid), { state: 'coded', at: Date.now() }, { merge: true });
+  b.commit().then(function () { mrsSetMsg('اتعمل كود لـ ' + email + ' — ' + code, 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر أعمل كود — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+function mrsNewCode() {
+  var code = mrsNewCode(), id = mrsNorm(code);
+  MRS.db.collection('marriots_codes').doc(id).set({ code: code, state: 'new', createdAt: Date.now() })
+    .then(function () { mrsSetMsg('كود جديد جاهز — ' + code, 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر أعمل كود — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+function mrsRevoke(uid) {
+  var u = null, i;
+  for (i = 0; i < (MRS.users || []).length; i++) if (MRS.users[i].uid === uid) u = MRS.users[i];
+  if (!u) return;
+  var b = MRS.db.batch();
+  b.set(MRS.db.collection('marriots_users').doc(uid), { state: 'revoked', revokedAt: Date.now() }, { merge: true });
+  if (u.codeId) b.set(MRS.db.collection('marriots_codes').doc(u.codeId), { state: 'revoked', revokedAt: Date.now() }, { merge: true });
+  b.commit().then(function () { mrsSetMsg('اتلغى: ' + (u.email || ''), 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر ألغي — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+function mrsActivate(uid) {
+  MRS.db.collection('marriots_users').doc(uid).set({ state: 'active', activatedAt: Date.now() }, { merge: true })
+    .then(function () { mrsSetMsg('اتفعّل تاني', 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر أفعّله — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+
+mrsStart();
 
 </script>
 </body>
