@@ -178,6 +178,32 @@ svg{width:100%;height:100%;display:block}
 .sheetbar.bad{background:#FBE7E3;border-color:#F3C3B8;color:#B0442C}
 .lnk{color:#23415F;font-weight:800;text-decoration:underline;cursor:pointer}
 .retry{display:block;width:100%;border:0;border-radius:16px;background:#23415F;color:#fff;font:800 16px/1 Tahoma,Arial,sans-serif;padding:16px;margin-top:14px;cursor:pointer}
+/* ===== تقرير بياض المحارة (٣ أقسام) ===== */
+.msg.bot.plrep{max-width:100%;width:100%;background:none;box-shadow:none;padding:0;white-space:normal}
+.plr{display:flex;flex-direction:column;gap:10px}
+.plsec{background:#fff;border:1px solid #E1EAF3;border-radius:18px;padding:12px 13px;box-shadow:var(--sh)}
+.plsh{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.pln{width:24px;height:24px;border-radius:8px;background:#23415F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;flex:0 0 auto}
+.plsh b{font-size:15px;color:var(--ink);font-weight:800}
+.pltot{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.plchip{border-radius:11px;padding:6px 10px;font-size:12px;font-weight:800}
+.plb{padding:8px 2px 3px;font-weight:800;font-size:13.5px;color:var(--ink);border-top:1px solid #F0F4F8;margin-top:6px}
+.plf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px}
+.plf .nm{font-size:13px;font-weight:700;color:#33475B}
+.plbg{font-size:11.5px;font-weight:800;border-radius:9px;padding:4px 9px;white-space:nowrap;display:inline-block}
+.plduo{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.plbig{display:flex;gap:7px;margin-top:10px}
+.plbig>div{flex:1;border-radius:14px;padding:10px 6px;text-align:center;border:1px solid #E1EAF3;background:#F8FBFE}
+.plbig b{display:block;font-size:20px;line-height:1.15}
+.plbig span{display:block;font-size:11px;color:#7D8B99;margin-top:3px}
+.plbig .t{border-color:#CFE7DA;background:#F3FBF7}.plbig .t b{color:#2F7D5B}
+.plbig .o b{color:#5D6470}
+.plbig .n{border-color:#E9A79A;background:#FDF2EF}.plbig .n b{color:#C0392B}
+.plden{font-size:11px;color:#8A9AAB;margin-top:7px;text-align:center;line-height:1.6}
+.plho{border:1px solid #F0D9A8;background:#FFFDF8;border-radius:14px;padding:9px 11px;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plho .b{font-weight:800;font-size:13.5px;color:var(--ink)}
+.plho .f{font-size:11.5px;color:#8A7A5B;margin-top:3px;line-height:1.55}
+.pltg{background:#FFF1D6;color:#8A5A12;font-size:11px;font-weight:800;border-radius:9px;padding:4px 8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -186,7 +212,7 @@ svg{width:100%;height:100%;display:block}
 <script>
 'use strict';
 
-var APP_VERSION = '2.12';
+var APP_VERSION = '2.13';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1917,6 +1943,125 @@ function plasterDetail(mode) {
   return out;
 }
 
+/* ====================== تقرير بياض المحارة — ٣ أقسام (الشكل المعتمد من محمد ١٩/١٢) ======================
+   ١) الطرطشة والبؤج: بيان الأدوار المتسجل عليها تم/جاري/مطلوب عمل + ٣ كروت إجمالي (تم / مفتوح / مطلوب تسكينه) من ١١٩.
+   ٢) الملو: بيان عمارة ودور لكل دور اشتغل فيه أسقف أو حوائط + إجمالي كل بند لوحده من ١١٩ (مش ٢٣٨).
+   ٣) الأدوار المطلوب تسكين مقاول بياض بيها: تسليم مباني = تم والطرطشة والبؤج لم تبدأ.
+   المقام دايم = عدد الأدوار في الشيت (١١٩). قراءة بس. */
+function plNeedWord(n) {
+  if (n === 1) return 'دور واحد جاهز';
+  if (n === 2) return 'دورين جاهزين';
+  if (n >= 3 && n <= 10) return n + ' أدوار جاهزة';
+  return n + ' دور جاهز';
+}
+function plBadge(st, pre) {
+  var t = pre ? pre + ': ' : '';
+  if (st === 'done') return '<span class="plbg" style="background:#E4F3EC;color:#2F7D5B">' + t + 'تم</span>';
+  if (st === 'wip') return '<span class="plbg" style="background:#FFF1D6;color:#C9962B">' + t + 'جاري</span>';
+  return '<span class="plbg" style="background:#F1EDE8;color:#8C8178">' + t + 'لم يتم</span>';
+}
+function plNeedsBogs(r) {
+  var st = statusOf(itemValue(r, 'bogs'));
+  return statusOf(itemValue(r, 'handover')) === 'done' && st !== 'done' && st !== 'wip';
+}
+function plasterReportHTML() {
+  var T = DATA.length;
+  var h = [];
+  var done = 0,
+    wip = 0,
+    need = 0,
+    needList = [];
+  BUILDINGS.forEach(function (b) {
+    (BY_BUILDING[String(b)] || []).forEach(function (r) {
+      var st = statusOf(itemValue(r, 'bogs'));
+      if (st === 'done') done++;else if (st === 'wip') wip++;else if (plNeedsBogs(r)) {
+        need++;
+        needList.push({
+          b: String(b),
+          r: r
+        });
+      }
+    });
+  });
+  var rest = T - done - wip - need;
+  h.push('<div class="plr">');
+
+  /* ===== ١) الطرطشة والبؤج ===== */
+  h.push('<div class="plsec"><div class="plsh"><span class="pln">١</span><b>تقرير الطرطشة والبؤج</b></div>');
+  h.push('<div class="pltot">' + '<span class="plchip" style="background:#E4F3EC;color:#2F7D5B">تم ' + done + '</span>' + '<span class="plchip" style="background:#FFF1D6;color:#C9962B">جاري ' + wip + '</span>' + '<span class="plchip" style="background:#FBE3DC;color:#C0392B;border:1.5px solid #E9A79A">مطلوب عمل ' + need + '</span>' + '<span class="plchip" style="background:#F1EDE8;color:#8C8178">لم يتم ' + rest + '</span>' + '</div>');
+  BUILDINGS.forEach(function (b) {
+    var rows = (BY_BUILDING[String(b)] || []).filter(function (r) {
+      var st = statusOf(itemValue(r, 'bogs'));
+      return st === 'done' || st === 'wip' || plNeedsBogs(r);
+    });
+    if (!rows.length) return;
+    h.push('<div class="plb">عمارة ' + b + '</div>');
+    rows.forEach(function (r) {
+      var st = statusOf(itemValue(r, 'bogs'));
+      var bd = st === 'done' || st === 'wip' ? plBadge(st, '') : '<span class="plbg" style="background:#FBE3DC;color:#C0392B;border:1.5px solid #E9A79A">مطلوب عمل الطرطشة والبؤج</span>';
+      h.push('<div class="plf"><div class="nm">' + esc(floorLabel(r[1])) + '</div>' + bd + '</div>');
+    });
+  });
+  h.push('<div class="plbig">' + '<div class="t"><b>' + done + '</b><span>تم</span></div>' + '<div class="o"><b>' + (wip + rest) + '</b><span>مفتوح</span></div>' + '<div class="n"><b>' + need + '</b><span>مطلوب تسكينه</span></div>' + '</div>');
+  h.push('<div class="plden">الإجمالي من ' + T + ' دور · مفتوح = جاري ' + wip + ' + لم يتم ' + rest + '</div>');
+  h.push('</div>');
+
+  /* ===== ٢) الملو ===== */
+  var cd = 0,
+    cw = 0,
+    wd = 0,
+    ww = 0;
+  DATA.forEach(function (r) {
+    var a = statusOf(itemValue(r, 'mlo_ceiling')),
+      w = statusOf(itemValue(r, 'mlo_walls'));
+    if (a === 'done') cd++;else if (a === 'wip') cw++;
+    if (w === 'done') wd++;else if (w === 'wip') ww++;
+  });
+  h.push('<div class="plsec"><div class="plsh"><span class="pln">٢</span><b>تقرير الملو</b></div>');
+  var anyMlo = false;
+  BUILDINGS.forEach(function (b) {
+    var rows = (BY_BUILDING[String(b)] || []).filter(function (r) {
+      var a = statusOf(itemValue(r, 'mlo_ceiling')),
+        w = statusOf(itemValue(r, 'mlo_walls'));
+      return a === 'done' || a === 'wip' || w === 'done' || w === 'wip';
+    });
+    if (!rows.length) return;
+    anyMlo = true;
+    h.push('<div class="plb">عمارة ' + b + '</div>');
+    rows.forEach(function (r) {
+      var a = statusOf(itemValue(r, 'mlo_ceiling')),
+        w = statusOf(itemValue(r, 'mlo_walls'));
+      h.push('<div class="plf"><div class="nm">' + esc(floorLabel(r[1])) + '</div><div class="plduo">' + plBadge(a, 'أسقف') + plBadge(w, 'حوائط') + '</div></div>');
+    });
+  });
+  if (!anyMlo) h.push('<div class="plden" style="text-align:right">مفيش دور اتسجل عليه ملو لسه.</div>');
+  h.push('<div class="plb" style="margin-top:10px">ملو الأسقف — من ' + T + ' دور</div>');
+  h.push('<div class="pltot">' + '<span class="plchip" style="background:#E4F3EC;color:#2F7D5B">تم ' + cd + '</span>' + '<span class="plchip" style="background:#FFF1D6;color:#C9962B">جاري ' + cw + '</span>' + '<span class="plchip" style="background:#F1EDE8;color:#8C8178">لم يتم ' + (T - cd - cw) + '</span>' + '</div>');
+  h.push('<div class="plb">ملو الحوائط — من ' + T + ' دور</div>');
+  h.push('<div class="pltot">' + '<span class="plchip" style="background:#E4F3EC;color:#2F7D5B">تم ' + wd + '</span>' + '<span class="plchip" style="background:#FFF1D6;color:#C9962B">جاري ' + ww + '</span>' + '<span class="plchip" style="background:#F1EDE8;color:#8C8178">لم يتم ' + (T - wd - ww) + '</span>' + '</div>');
+  h.push('<div class="plden">كل بند بيتحسب لوحده على ' + T + ' دور: الأسقف ' + T + ' دور، والحوائط ' + T + ' دور.</div>');
+  h.push('</div>');
+
+  /* ===== ٣) الأدوار المطلوب تسكين مقاول بياض بيها ===== */
+  h.push('<div class="plsec"><div class="plsh"><span class="pln">٣</span><b>الأدوار المطلوب تسكين مقاول بياض بيها</b></div>');
+  if (needList.length) {
+    h.push('<div class="pltot"><span class="plchip" style="background:#FFF1D6;color:#8A5A12">' + plNeedWord(needList.length) + '</span></div>');
+    needList.forEach(function (x) {
+      var fnd = statusOf(itemValue(x.r, 'foundation'));
+      var sub = floorLabel(x.r[1]) + ' · تسليم مباني تم';
+      if (fnd === 'done') sub += ' · تأسيس كهرباء تم';else if (fnd === 'wip') sub += ' · تأسيس كهرباء جاري';
+      sub += ' · الطرطشة والبؤج لم يبدأ';
+      h.push('<div class="plho"><div><div class="b">عمارة ' + x.b + '</div><div class="f">' + esc(sub) + '</div></div><span class="pltg">جاهز للتسكين</span></div>');
+    });
+  } else {
+    h.push('<div class="plden" style="text-align:right">مفيش دور جاهز للتسكين دلوقتي.</div>');
+  }
+  h.push('</div>');
+
+  h.push('</div>');
+  return h.join('');
+}
+
 /* ===== تقرير كهرباء للأدوار الجاري العمل بها =====
    الشكل اللي محمد طلبه (١٧/١٢) — أربع خانات بالترتيب:
    ١) تأسيس كهرباء حوائط (جاري)  ٢) تقفيل كهرباء سقف وحوائط (جاري)
@@ -2226,6 +2371,25 @@ function answer(raw) {
       }, {
         t: 'تقرير بياض المحارة',
         q: 'تقرير بياض المحارة'
+      }]
+    };
+  }
+
+  /* ===== تقرير بياض المحارة: ٣ أقسام بالشكل المعتمد (١٩/١٢) ===== */
+  var _plRest = rawq.indexOf('اللي لسه') > -1 || rawq.indexOf('الباقي') > -1;
+  if (key === 'plaster' && !b && !f && !_plRest && !wantDate && DATA.length) {
+    return {
+      lines: [],
+      html: plasterReportHTML(),
+      chips: [{
+        t: 'تقرير خرسانة المشروع',
+        q: 'تقرير خرسانة المشروع'
+      }, {
+        t: 'بيان أعمال الجودة',
+        q: 'بيان أعمال الجودة'
+      }, {
+        t: 'تقرير كهرباء الأدوار المفتوحة',
+        q: 'تقرير كهرباء الأدوار المفتوحة'
       }]
     };
   }
@@ -2625,7 +2789,8 @@ function msgHtml(m) {
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
   }).join('') + '</div>' : '';
-  return '<div class="msg bot">' + body + chips + '</div>';
+  var _cls = 'msg bot' + (m.html ? ' plrep' : '');
+  return '<div class="' + _cls + '">' + (m.html || '') + body + chips + '</div>';
 }
 function viewAssistant() {
   if (!chat.length) chatSeed();
@@ -2655,7 +2820,8 @@ function sendChat() {
   chat.push({
     who: 'bot',
     lines: a.lines,
-    chips: a.chips
+    chips: a.chips,
+    html: a.html || ''
   });
   paintBody();
   var e2 = document.getElementById('cq');
@@ -2683,7 +2849,8 @@ function askChip(btn) {
     chat.push({
       who: 'bot',
       lines: a.lines,
-      chips: a.chips
+      chips: a.chips,
+      html: a.html || ''
     });
     paintBody();
     scrollChat();
