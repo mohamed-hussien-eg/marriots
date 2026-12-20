@@ -240,7 +240,8 @@ body.gated #app,body.gated #fab{display:none!important}
 #gate .gplus{border:1px solid #D7E3EF;background:#F8FBFE;color:#23415F;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;font-family:inherit}
 #gate .gsect{font-size:12.5px;font-weight:800;color:#33475B;margin:20px 0 2px;display:flex;align-items:center;justify-content:space-between}
 #gate .gsect span{font-size:11px;font-weight:800;color:#9AA9B8}
-#gate .gline{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #EEF3F8;direction:ltr}
+#gate .gline{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid #EEF3F8;direction:ltr}
+#gate .gseen{flex:0 0 100%;font-size:11px;font-weight:700;line-height:1.4;text-align:left;direction:rtl;margin-top:-4px}
 #gate .gline:last-child{border-bottom:0}
 #gate .gmail{font-size:12.5px;color:#33475B;font-weight:700;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 #gate .gmail.mut{color:#9AA9B8;font-weight:600}
@@ -266,7 +267,7 @@ body.gated #app,body.gated #fab{display:none!important}
 <script>
 'use strict';
 
-var APP_VERSION = '2.21';
+var APP_VERSION = '2.22';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -3259,10 +3260,35 @@ function mrsUseCode() {
     mrsPaint();
   });
 }
+function mrsSeenLabel(ms) {
+  if (!ms) return { txt: 'مفيش فتح متسجل', c: '#B0442C', none: true };
+  var diff = Date.now() - Number(ms);
+  if (diff < 0) diff = 0;
+  var mins = Math.floor(diff / 60000);
+  if (mins < 10) return { txt: 'دلوقتي', c: '#1F7A6E' };
+  if (mins < 60) return { txt: 'من ' + mins + ' دقيقة', c: '#8C8178' };
+  var hours = Math.floor(mins / 60);
+  if (hours < 24) return { txt: hours === 1 ? 'من ساعة' : (hours === 2 ? 'من ساعتين' : 'من ' + hours + ' ساعات'), c: '#8C8178' };
+  var days = Math.floor(hours / 24);
+  if (days === 1) return { txt: 'امبارح', c: '#8C8178' };
+  if (days < 8) return { txt: 'من ' + days + ' أيام', c: '#B0442C' };
+  return { txt: 'من ' + days + ' يوم', c: '#B0442C' };
+}
+function mrsTouchSeen() {
+  try {
+    if (!MRS.user || !MRS.db) return;
+    var ref = mrsUserRef(MRS.user.uid);
+    ref.get().then(function (s) {
+      if (!s.exists) return;
+      ref.set({ lastSeen: Date.now() }, { merge: true }).catch(function () {});
+    }).catch(function () {});
+  } catch (e) {}
+}
 function mrsBoot(isAdmin) {
   if (MRS.booted) return;
   MRS.booted = true;
   MRS.admin = !!isAdmin;
+  mrsTouchSeen();
   var g = document.getElementById('gate');
   if (g && g.parentNode) g.parentNode.removeChild(g);
   document.body.className = document.body.className.replace(/\bgated\b/g, '');
@@ -3374,7 +3400,10 @@ function mrsPaintAdmin() {
     if (isAdm) act = '';
     else if (u.state === 'revoked') act = '<button class="gm" onclick="mrsActivate(\'' + mrsEsc(u.uid) + '\')">فعّال</button>';
     else act = '<button class="gx" onclick="mrsRevoke(\'' + mrsEsc(u.uid) + '\')">إلغاء</button>';
-    h += '<div class="gline"><span class="gmail' + (isAdm ? ' mut' : '') + '">' + mrsEsc(u.email || '') + '</span>' + code + act + '</div>';
+    var sl = mrsSeenLabel(u.lastSeen);
+    var seenTxt = sl.none ? sl.txt : 'آخر دخول: ' + sl.txt;
+    h += '<div class="gline"><span class="gmail' + (isAdm ? ' mut' : '') + '">' + mrsEsc(u.email || '') + '</span>' + code + act +
+      '<span class="gseen" style="color:' + sl.c + '">' + mrsEsc(seenTxt) + '</span></div>';
   }
   h += '</div>' + mrsMsgBox() + '<button class="gback" onclick="mrsCloseAdmin()">رجوع للتطبيق</button>';
   mrsMount(h);
