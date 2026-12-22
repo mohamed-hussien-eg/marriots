@@ -328,7 +328,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.28';
+var APP_VERSION = '2.29';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -626,6 +626,13 @@ function sheetFailed(msg) {
 function onSheetData(obj) {
   try {
     var rows = parseSheet(obj);
+    /* 2.29: نشيل أي صف مش عمارة حقيقية (بلوك المتأخرات، سطور القواعد، الكود، صف الإجمالي) */
+    if (rows && rows.length) {
+      rows = rows.filter(function (r) {
+        var b = String((r && r[0]) == null ? '' : r[0]).replace(/\s|'|"|,/g, '');
+        return /^\d+$/.test(b) && +b >= 152 && +b <= 167;
+      });
+    }
     if (!rows || !rows.length) {
       sheetFailed('مفيش بيانات في الشيت');
       return;
