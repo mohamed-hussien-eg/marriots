@@ -169,6 +169,9 @@ svg{width:100%;height:100%;display:block}
 .lr .dot{color:#C7D2DE;margin:0 5px}
 .lr .d{color:#A8453A;font-weight:800}
 .ln{padding:8px 12px 9px;border-top:1px solid #F1F5FA;font-size:11px;color:#A3B0BD;font-weight:700}
+.lsect{display:flex;align-items:center;gap:8px;margin:10px 12px 7px;font-size:13px;font-weight:800;color:#22303C}
+.lsect .n{background:#22303C;color:#fff;border-radius:7px;font-size:10px;padding:1px 8px}
+.lsect.need .n{background:#2E6FA8}
 .lcalc{margin:2px 12px 14px;border:1px solid #E3EAF3;border-radius:13px;background:#FAFCFE;overflow:hidden}
 .lcalc .h{padding:10px 12px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#3C5771;width:100%;background:none;border:0;font-family:inherit;text-align:right;cursor:pointer}
 .lcalc .h .cs{margin-right:auto;color:#A9B6C3;font-size:11px}
@@ -328,7 +331,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.29';
+var APP_VERSION = '2.30';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -970,13 +973,6 @@ function lateInfo(row) {
   function check(itemKey, a, days, cond) {
     if (!cond) return;
     if (!a) return;
-    if (a.old) {
-      out[itemKey] = {
-        old: true,
-        cell: codeFor(itemKey, a.cell)
-      };
-      return;
-    }
     var dueT = addWorkDays(a.t, days);
     var dueD = new Date(dueT);
     dueD.setHours(0, 0, 0, 0);
@@ -1002,6 +998,15 @@ function lateInfo(row) {
   check('closure', anchor('bogs', 'done'), LATE.closure, val('closure') !== 'done' && val('bogs') === 'done');
   check('mlo_ceiling', anchor('closure', 'done'), LATE.mlo_ceiling, val('mlo_ceiling') !== 'done' && val('closure') === 'done');
   check('mlo_walls', anchor('closure', 'done'), LATE.mlo_walls, val('mlo_walls') !== 'done' && val('closure') === 'done');
+  /* 2.30: المباني والكهرباء والطرطشة — الخلية الفاضية/الشرطة = محتاج تسكين مش متأخر */
+  var TRADE = { qad: 1, handover: 1, foundation: 1, bogs: 1, closure: 1 };
+  for (var kk in out) {
+    if (!hasOwn(out, kk)) continue;
+    var it = out[kk];
+    if (it && it.late && TRADE[kk] && val(kk) !== 'wip') {
+      out[kk] = { need: true, days: it.days, cell: it.cell, due: it.due };
+    }
+  }
   return out;
 }
 function lateList() {
@@ -1009,13 +1014,14 @@ function lateList() {
   DATA.forEach(function (r) {
     var li = lateInfo(r);
     for (var k in li) {
-      if (!hasOwn(li, k) || !li[k].late) continue;
+      if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
       out.push({
         b: String(r[0]),
         f: r[1],
         k: k,
         days: li[k].days,
-        cell: li[k].cell || ''
+        cell: li[k].cell || '',
+        cls: li[k].late ? 'late' : 'need'
       });
     }
   });
@@ -1080,15 +1086,16 @@ var CALC_RULES = [
   'تقفيل الكهرباء — 5 أيام من تم الطرطشة يعتبر متأخر',
   'ملو الأسقف — 10 أيام من تقفيل الكهرباء يعتبر متأخر بياض محارة',
   'ملو الحوائط — 20 يوم من انتهاء تقفيل الكهرباء يعتبر الدور متأخر بياض محارة',
-  'الجمعة مش بتتحسب · البنود القديمة (قبل 28/11) رمادية ومش بيتحسب'
+  'البند اللي خالته «-» أو فاضية وعدّى مدته = محتاج تسكين (مش متأخر) — للمباني والكهرباء والطرطشة والبؤج بس',
+  'الجمعة مش بتتحسب · كل التواريخ بتتحسب (مفيش استثناء للقديم)'
 ];
-function lateRowsOf(k) {
-  var all = lateList().filter(function (x) { return x.k === k; });
-  if (!all.length) return '<div class="ln">لا يوجد متأخرات</div>';
+function lateRowsOf(k, cls) {
+  var all = lateList().filter(function (x) { return x.k === k && x.cls === cls; });
+  if (!all.length) return '<div class="ln">لا يوجد</div>';
   return all.map(function (x) {
     return '<div class="lr"><span class="b">عمارة ' + esc(x.b) + '</span><span class="dot">·</span>' +
       '<span>الدور ' + esc(x.f) + '</span><span class="dot">·</span>' +
-      '<span class="d">متأخر ' + dayWord(x.days) + '</span></div>';
+      '<span class="d">' + (cls === 'need' ? 'محتاج تسكين · ' : 'متأخر ') + dayWord(x.days) + '</span></div>';
   }).join('');
 }
 function dayWord(n) {
@@ -1098,42 +1105,54 @@ function dayWord(n) {
   if (n >= 3 && n <= 10) return n + ' أيام';
   return n + ' يوم';
 }
-function groupCount(g) {
-  var all = lateList();
+function groupCount(g, cls) {
+  var all = lateList().filter(function (x) { return x.cls === cls; });
   return g.subs.reduce(function (a, sb) { return a + all.filter(function (x) { return x.k === sb.k; }).length; }, 0);
 }
 function lateWindow() {
-  var total = lateList().length;
+  var all = lateList();
+  var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
+  var nNeed = all.filter(function (x) { return x.cls === 'need'; }).length;
   var html = '<div class="obwin" onclick="lateBg(event)"><div class="obsheet" onclick="event.stopPropagation()">' +
     '<div class="obhd"><span class="t">متأخرات المشروع</span><button class="x" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
-    '<div class="obsub">البنود المتأخرة بالمشروع محتاجين نتابعها — ' + total + ' بند · ' + whenText(sheet.at) + '</div>';
-  LATE_GROUPS.forEach(function (g, gi) {
-    var open = !st.lg || st.lg[gi] !== false;
-    var n = groupCount(g);
-    html += '<div class="lg"><button class="lgh" onclick="toggleLG(' + gi + ')"><span>' + g.t + '</span>' +
-      '<span class="n">' + n + '</span><span class="cs">' + (open ? '▴' : '▾') + '</span></button>';
-    if (open) {
-      g.subs.forEach(function (sb, si) {
-        var single = g.subs.length === 1 && sb.t === g.t;
-        if (single) {
-          html += lateRowsOf(sb.k);
-        } else {
-          var key = gi + '-' + si;
-          var sopen = !st.ls || st.ls[key] !== false;
-          var sn = lateList().filter(function (x) { return x.k === sb.k; }).length;
-          html += '<button class="lsh" onclick="toggleLS(\'' + key + '\')"><span>' + sb.t + '</span>' +
-            '<span class="n' + (sn ? '' : ' z') + '">' + sn + '</span><span class="cs">' + (sopen ? '▴' : '▾') + '</span></button>';
-          if (sopen) html += lateRowsOf(sb.k);
-        }
-      });
-    }
-    html += '</div>';
-  });
+    '<div class="obsub">البنود المتأخرة بالمشروع محتاجين نتابعها · ' + whenText(sheet.at) + '</div>';
+  html += '<div class="lsect"><span>متأخر</span><span class="n">' + nLate + '</span></div>';
+  html += renderGroups('late');
+  html += '<div class="lsect need"><span>محتاج تسكين</span><span class="n">' + nNeed + '</span></div>';
+  html += renderGroups('need');
   html += '<div class="lcalc"><button class="h" onclick="toggleCalc()"><span>طريقة الحساب</span><span class="cs">' + (st.calc ? '▴' : '▾') + '</span></button>';
   if (st.calc) {
     html += '<div class="b">' + CALC_RULES.map(function (r) { return '<div class="li">' + r + '</div>'; }).join('') + '</div>';
   }
   html += '</div></div></div>';
+  return html;
+}
+function renderGroups(cls) {
+  var html = '';
+  LATE_GROUPS.forEach(function (g, gi) {
+    var key = cls + '-' + gi;
+    var open = !st.lg || st.lg[key] !== false;
+    var n = groupCount(g, cls);
+    if (!n && cls === 'need') return;
+    html += '<div class="lg"><button class="lgh" onclick="toggleLG(\'' + key + '\')"><span>' + g.t + '</span>' +
+      '<span class="n">' + n + '</span><span class="cs">' + (open ? '▴' : '▾') + '</span></button>';
+    if (open) {
+      g.subs.forEach(function (sb, si) {
+        var single = g.subs.length === 1 && sb.t === g.t;
+        if (single) {
+          html += lateRowsOf(sb.k, cls);
+        } else {
+          var sk = cls + '-' + gi + '-' + si;
+          var sopen = !st.ls || st.ls[sk] !== false;
+          var sn = lateList().filter(function (x) { return x.k === sb.k && x.cls === cls; }).length;
+          html += '<button class="lsh" onclick="toggleLS(\'' + sk + '\')"><span>' + sb.t + '</span>' +
+            '<span class="n' + (sn ? '' : ' z') + '">' + sn + '</span><span class="cs">' + (sopen ? '▴' : '▾') + '</span></button>';
+          if (sopen) html += lateRowsOf(sb.k, cls);
+        }
+      });
+    }
+    html += '</div>';
+  });
   return html;
 }
 function openLate() { st.late = true; st.lg = {}; st.ls = {}; render(); }
