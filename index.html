@@ -135,11 +135,6 @@ svg{width:100%;height:100%;display:block}
   align-items:center;justify-content:center;gap:1px;box-shadow:0 10px 24px rgba(35,65,95,.38);font-weight:800;line-height:1.1}
 #fab span{font-size:12.5px;white-space:nowrap;letter-spacing:.2px}
 .chatwrap{padding-bottom:96px}
-/* 2.36: شاشة التقرير بكامل الشاشة — خلفية معتمة ثابتة ومفيش سكرول للصفحة اللي ورا */
-body.reportmode{overflow:hidden}
-body.reportmode .chatwrap{position:fixed;left:0;right:0;bottom:0;z-index:44;background:#F6F8FB;overflow-y:auto;max-width:470px;margin:0 auto;padding:12px 16px 96px;box-shadow:0 -6px 24px rgba(20,40,60,.06)}
-.elecbtn .ecnt{font-size:11.5px;font-weight:800;color:#2E7D5B;background:#EAF7F1;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}
-.elecbtn .lgh-t{font-weight:800}
 .msg{max-width:88%;width:-webkit-fit-content;width:fit-content;border-radius:18px;padding:11px 14px;margin-bottom:10px;font-size:15px;box-shadow:var(--sh);white-space:pre-wrap}
 .msg.bot{background:#fff;border-bottom-right-radius:6px;margin-left:auto;margin-right:0}
 .msg.me{background:#E4EBF3;color:#1B3550;border-bottom-left-radius:6px;margin-right:auto;margin-left:0;font-weight:700}
@@ -182,10 +177,8 @@ body.reportmode .chatwrap{position:fixed;left:0;right:0;bottom:0;z-index:44;back
 .lcalc .h .cs{margin-right:auto;color:#A9B6C3;font-size:11px}
 .lcalc .b{padding:4px 14px 12px;border-top:1px solid #EDF2F8}
 .lcalc .b .li{font-size:11px;color:#5C6D7E;font-weight:700;line-height:1.9}
-.obwin{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(23,38,54,.42);display:flex;align-items:stretch;justify-content:center;padding:0;z-index:60}
-/* 2.38: كل الويندوز بكامل الشاشة — الخلفية ثابتة ومفيش سكرول للصفحة اللي ورا */
-.obsheet{background:#fff;border-radius:0;width:100%;max-width:470px;height:100%;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:none}
-body.lock{overflow:hidden}
+.obwin{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(23,38,54,.42);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.obsheet{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:82vh;overflow:auto;box-shadow:0 20px 50px rgba(20,35,50,.3)}
 .obhd{display:flex;align-items:center;gap:8px;padding:14px;border-bottom:1px solid #EDF2F7;position:sticky;top:0;background:#fff}
 .obhd .t{font-size:15px;font-weight:800;flex:1}
 .obhd .x{background:none;border:0;color:#8A97A4;font-size:18px;font-weight:800;cursor:pointer;padding:2px 6px}
@@ -196,11 +189,10 @@ body.lock{overflow:hidden}
 .obtable tr:last-child td{border-bottom:0}
 .obtable td.on{width:14px;color:#8A97A4;font-size:9.5px}
 .obtable td.ot{width:56px;font-size:10px;white-space:nowrap}
-.obtable td.os{width:104px;font-size:9.5px}
+.obtable td.os{width:58px;font-size:10px}
 .obtable td.od{width:62px;font-size:9.5px;color:#4E5F6E;white-space:nowrap}
-.opill{display:inline-block;border-radius:999px;padding:1px 6px;font-size:9.5px;line-height:1.6;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
+.opill{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
 .opill.open{background:#FBE7E3;color:#B0442C}
-.opill.wip{background:#FFF4E2;color:#A9631A}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -339,7 +331,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.41';
+var APP_VERSION = '2.30';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -579,36 +571,35 @@ function parseSheet(obj) {
 }
 /* جدول «معوقات المشروع» اللي فوق صفوف الأدوار في نفس التاب — قراءة بس */
 function parseObstacles(rows, hi) {
-  /* 2.32: بلوك المعوقات بقى جنب الجدول وممكن يكون هيدره في نفس صف هيدر الجدول */
-  var hIdx = -1, i, j;
-  for (i = 0; i <= hi; i++) {
+  var hIdx = -1,
+    i, j;
+  for (i = 0; i < hi; i++) {
     var cs0 = rows[i].c || [];
-    var hasItem = false, hasState = false;
     for (j = 0; j < cs0.length; j++) {
-      var v0 = cellVal(cs0[j]);
-      if (v0 === 'البند') hasItem = true;
-      if (v0 === 'الحالة') hasState = true;
+      if (cellVal(cs0[j]) === 'البند') {
+        hIdx = i;
+        break;
+      }
     }
-    if (hasItem && hasState) { hIdx = i; break; }
+    if (hIdx >= 0) break;
   }
   if (hIdx < 0) return [];
   var h = rows[hIdx].c || [];
-  var mi = -1, mt = -1, ms = -1, md = -1;
+  var mi = -1,
+    mt = -1,
+    ms = -1,
+    md = -1;
   for (j = 0; j < h.length; j++) {
     var v = cellVal(h[j]);
-    if (v === 'البند') mi = j;
-    else if (v === 'النوع') mt = j;
-    else if (v === 'الحالة') ms = j;
-    else if (v.indexOf('تاريخ') === 0) md = j;
+    if (v === 'البند') mi = j;else if (v === 'النوع') mt = j;else if (v === 'الحالة') ms = j;else if (v.indexOf('تاريخ') === 0) md = j;
   }
   var out = [];
-  for (i = hIdx + 1; i < rows.length; i++) {
+  for (i = hIdx + 1; i < hi; i++) {
     var cs = rows[i].c || [];
     var item = mi >= 0 ? cellVal(cs[mi]) : '';
     if (!item) continue;
-    if (item === 'البند') continue;
     out.push({
-      n: mi > 0 ? cellVal(cs[mi - 1]) : cellVal(cs[0]),
+      n: cellVal(cs[0]),
       item: item,
       type: mt >= 0 ? cellVal(cs[mt]) : '',
       status: ms >= 0 ? cellVal(cs[ms]) : '',
@@ -1013,18 +1004,9 @@ function lateInfo(row) {
     if (!hasOwn(out, kk)) continue;
     var it = out[kk];
     if (it && it.late && TRADE[kk] && val(kk) !== 'wip') {
-      /* 2.31: فاضية + عدّت المدة = متأخر ومحتاج تسكين مع بعض */
-      out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
+      out[kk] = { need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
-  /* 2.34: توحيد تقرير الكهرباء مع المتأخرات — «مطلوب تسكين» بمجرد تم البوابة */
-  [['foundation', 'handover'], ['closure', 'bogs']].forEach(function (p) {
-    var kk2 = p[0], gate = p[1];
-    if (out[kk2]) return;
-    if (val(kk2) === 'done' || val(kk2) === 'wip' || val(gate) !== 'done') return;
-    var gd = DATES[dateKey(b, f, gate)] || {};
-    out[kk2] = { need: true, days: 0, cell: codeFor(kk2, gd.cell || '') };
-  });
   return out;
 }
 function lateList() {
@@ -1033,9 +1015,14 @@ function lateList() {
     var li = lateInfo(r);
     for (var k in li) {
       if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
-      /* 2.37: متأخر ومطلوب تسكين = سطر واحد «متأخر N يوم (مطلوب تسكين)» */
-      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late', need: !!li[k].need });
-      else if (li[k].need) out.push({ b: String(r[0]), f: r[1], k: k, days: 0, cell: li[k].cell || '', cls: 'need', need: true });
+      out.push({
+        b: String(r[0]),
+        f: r[1],
+        k: k,
+        days: li[k].days,
+        cell: li[k].cell || '',
+        cls: li[k].late ? 'late' : 'need'
+      });
     }
   });
   out.sort(function (x, y) {
@@ -1094,7 +1081,7 @@ var CALC_RULES = [
   'أعمال الجودة — 5 أيام من بدء الأعمال يعتبر متأخر',
   'قد المباني — 3 أيام من انتهاء الجودة (محتاج تسكين)',
   'رفع المباني — 20 يوم من انتهاء أعمال الجودة يعتبر الدور متأخر مباني',
-  'تأسيس الكهرباء — بعد تم رفع المباني يظهر «مطلوب تسكين»؛ ولو عدّت 5 أيام والخلية فاضية يتحسب «متأخر N يوم (مطلوب تسكين)»',
+  'تأسيس الكهرباء — 5 أيام من تم رفع المباني يعتبر متأخر تأسيس',
   'الطرطشة والبؤج — 8 أيام من انتهاء التأسيس يعتبر متأخر',
   'تقفيل الكهرباء — 5 أيام من تم الطرطشة يعتبر متأخر',
   'ملو الأسقف — 10 أيام من تقفيل الكهرباء يعتبر متأخر بياض محارة',
@@ -1102,36 +1089,13 @@ var CALC_RULES = [
   'البند اللي خالته «-» أو فاضية وعدّى مدته = محتاج تسكين (مش متأخر) — للمباني والكهرباء والطرطشة والبؤج بس',
   'الجمعة مش بتتحسب · كل التواريخ بتتحسب (مفيش استثناء للقديم)'
 ];
-function elecLinkRow() {
-  var all = lateList().filter(function (x) { return x.k === 'foundation' || x.k === 'closure'; });
-  var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
-  var nNeed = all.filter(function (x) { return x.cls === 'need' || x.need; }).length;
-  return '<div class="lg"><button class="lgh elecbtn" onclick="openElecReport()">' +
-    '<span class="lgh-t">تقرير الكهرباء</span>' +
-    '<span class="ecnt">' + nLate + ' متأخر · ' + nNeed + ' مطلوب تسكين</span>' +
-    '<span class="cs">›</span></button></div>';
-}
-function openElecReport() {
-  st.late = false;
-  st.screen = 'assistant';
-  st.q = '';
-  pushHist();
-  var last = chat.length ? chat[chat.length - 1] : null;
-  if (!last || !last.lines || String(last.lines[0] || '').indexOf('تقرير كهرباء') !== 0) {
-    chat.push({ who: 'me', text: 'تقرير كهرباء الأدوار المفتوحة' });
-    var a = answer('تقرير كهرباء الأدوار المفتوحة');
-    chat.push({ who: 'bot', lines: a.lines, chips: a.chips, title: a.title || '', html: a.html || '' });
-  }
-  render();
-  scrollChat();
-}
 function lateRowsOf(k, cls) {
   var all = lateList().filter(function (x) { return x.k === k && x.cls === cls; });
   if (!all.length) return '<div class="ln">لا يوجد</div>';
   return all.map(function (x) {
     return '<div class="lr"><span class="b">عمارة ' + esc(x.b) + '</span><span class="dot">·</span>' +
       '<span>الدور ' + esc(x.f) + '</span><span class="dot">·</span>' +
-      '<span class="d">' + (cls === 'need' ? 'مطلوب تسكين' : 'متأخر ' + dayWord(x.days) + (x.need ? ' (مطلوب تسكين)' : '')) + '</span></div>';
+      '<span class="d">' + (cls === 'need' ? 'محتاج تسكين · ' : 'متأخر ') + dayWord(x.days) + '</span></div>';
   }).join('');
 }
 function dayWord(n) {
@@ -1148,7 +1112,7 @@ function groupCount(g, cls) {
 function lateWindow() {
   var all = lateList();
   var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
-  var nNeed = all.filter(function (x) { return x.cls === 'need' || x.need; }).length;
+  var nNeed = all.filter(function (x) { return x.cls === 'need'; }).length;
   var html = '<div class="obwin" onclick="lateBg(event)"><div class="obsheet" onclick="event.stopPropagation()">' +
     '<div class="obhd"><span class="t">متأخرات المشروع</span><button class="x" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
     '<div class="obsub">البنود المتأخرة بالمشروع محتاجين نتابعها · ' + whenText(sheet.at) + '</div>';
@@ -1169,11 +1133,6 @@ function renderGroups(cls) {
     var key = cls + '-' + gi;
     var open = !st.lg || st.lg[key] !== false;
     var n = groupCount(g, cls);
-    /* 2.36: الكهرباء بقت سطر واحد بيوّدي على التقرير الواحد */
-    if (g.t === 'الكهرباء') {
-      html += elecLinkRow();
-      return;
-    }
     if (!n && cls === 'need') return;
     html += '<div class="lg"><button class="lgh" onclick="toggleLG(\'' + key + '\')"><span>' + g.t + '</span>' +
       '<span class="n">' + n + '</span><span class="cs">' + (open ? '▴' : '▾') + '</span></button>';
@@ -1196,7 +1155,7 @@ function renderGroups(cls) {
   });
   return html;
 }
-function openLate() { st.late = true; st.lg = {}; st.ls = {}; pushHist(); render(); }
+function openLate() { st.late = true; st.lg = {}; st.ls = {}; render(); }
 function closeLate() { st.late = false; render(); }
 function lateBg(e) { if (e && e.target === e.currentTarget) closeLate(); }
 function toggleLG(i) { if (!st.lg) st.lg = {}; st.lg[i] = st.lg[i] === false ? true : false; render(); }
@@ -1339,9 +1298,7 @@ function snapState() {
     focus: st.focus,
     filter: st.filter,
     backQ: st.backQ,
-    prevScreen: st.prevScreen,
-    late: !!st.late,
-    obst: !!st.obst
+    prevScreen: st.prevScreen
   };
 }
 function applyState(s) {
@@ -1354,8 +1311,6 @@ function applyState(s) {
   st.filter = s && s.filter ? s.filter : null;
   st.backQ = s && s.backQ ? s.backQ : '';
   st.prevScreen = s && s.prevScreen ? s.prevScreen : null;
-  st.late = !!(s && s.late);
-  st.obst = !!(s && s.obst);
   render();
   histLock = false;
   if (st.screen === 'assistant') scrollChat();else window.scrollTo(0, 0);
@@ -1453,16 +1408,8 @@ function paintBody() {
   }
   if (st.screen === 'assistant') {
     el.innerHTML = viewAssistant();
-    document.body.classList.add('reportmode');
-    var cw = document.querySelector('.chatwrap');
-    var hdEl = document.querySelector('.hd');
-    if (cw && hdEl) {
-      var top = Math.round(hdEl.getBoundingClientRect().bottom);
-      cw.style.top = (top > 0 ? top : 64) + 'px';
-    }
     return;
   }
-  document.body.classList.remove('reportmode');
   el.innerHTML = st.q ? viewSearch() : st.screen === 'table' ? viewTable() : st.screen === 'floors' ? viewFloors() : st.screen === 'items' ? viewItems() : viewBuildings();
   var f = st.focus ? document.getElementById(st.focus) : null;
   if (f && f.scrollIntoView) f.scrollIntoView({
@@ -1473,7 +1420,6 @@ function render() {
   try {
     paintHeader();
     paintBody();
-    document.body.classList.toggle('lock', !!(st.late || st.obst));
   } catch (e) {
     showFatal(e, 'render');
   }
@@ -1572,26 +1518,20 @@ function viewBuildings() {
 function obstRow() {
   var n = OBST.length ? obstOpenCount() : 0;
   var lateBtn = '<button class="dc late" onclick="openLate()"><span class="dt">متأخرات المشروع</span><span class="ds">البنود المتأخرة بالمشروع محتاجين نتابعها</span><span class="dcv">' + IC.chev + '</span></button>';
-  var obBtn = '<button class="dc" onclick="openObst()"><span class="dt">معوقات المشروع</span><span class="ds">العوائق المسجلة على الأدوار</span><span class="dcv">' + IC.chev + '</span></button>';
+  var obBtn = n ? '<button class="dc" onclick="openObst()"><span class="dt">معوقات المشروع</span><span class="ds">العوائق المسجلة على الأدوار</span><span class="dcv">' + IC.chev + '</span></button>' : '';
   return '<div class="duo">' + lateBtn + obBtn + '</div>';
 }
 function obstWindow() {
   var open = OBST.filter(function (o) { return !obstResolved(o); });
-  var rows = OBST.map(function (o, i) {
-    var st = String(o.status || '');
-    var done = st.indexOf('تم حل') > -1 || st.indexOf('اتحل') > -1 || st.indexOf('انحل') > -1;
-    var wip = !done && st.indexOf('جاري') > -1;
-    var cls = done ? 'opill' : wip ? 'opill wip' : 'opill open';
-    /* الحالات التلاتة: قائم / جاري العمل عليه / تم حله بتاريخ — التاريخ جزء من الحالة */
-    var lbl = done ? ('تم حله' + (o.date ? ' بتاريخ ' + o.date : '')) : wip ? 'جاري العمل عليه' : 'قائم';
-    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(lbl) + '</span></td>' + '</tr>';
+  var rows = open.map(function (o, i) {
+    var cls = 'opill open';
+    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(o.status) + '</span></td>' + '<td class="od">' + esc(o.date) + '</td>' + '</tr>';
   }).join('');
-  if (!rows) rows = '<tr><td colspan="4" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  if (!rows) rows = '<tr><td colspan="5" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات قائمة</td></tr>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:56px"><col style="width:58px"><col style="width:62px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
-  pushHist();
   render();
 }
 function closeObst() {
@@ -1787,9 +1727,6 @@ function openFloorAt(b, i, focusKey) {
   if (!st.focus) window.scrollTo(0, 0);
 }
 function back() {
-  /* 2.38: الباك يقفل الويندو المفتوح الأول ويرجع للشاشة اللي وراه */
-  if (st.late) { closeLate(); return; }
-  if (st.obst) { closeObst(); return; }
   if (histDepth > 0) {
     histDepth--;
     try {
@@ -2716,53 +2653,32 @@ function elecPushList(lines, groups, wip) {
     });
   });
 }
-/* 2.34: منطق موحّد — نفس تصنيف «متأخرات المشروع» بالظبط */
-function elecPhase(row, sec) {
-  var v = statusOf(itemValue(row, sec.k));
-  var g = statusOf(itemValue(row, sec.gate));
-  if (v === 'done' || g !== 'done') return null;
-  var li = lateInfo(row)[sec.k] || {};
-  if (v === 'wip') return li.late ? { cls: 'late', days: li.days } : { cls: 'wip', days: 0 };
-  return li.late ? { cls: 'lateNeed', days: li.days } : { cls: 'need', days: 0 };
-}
-function elecPushGroup(lines, title, items) {
-  if (!items.length) {
-    lines.push(title + ' — مفيش');
-    return;
-  }
-  lines.push(title + ' — ' + durWord(items.length));
-  items.forEach(function (x) {
-    lines.push('عمارة ' + x.b + ' · ' + floorLabel(x.f) + (x.days ? ' · عدّى ' + x.days + ' يوم' : ''));
-  });
-}
 function elecReport() {
-  var lines = ['تقرير كهرباء — نفس منطق متأخرات المشروع'];
-  var tWip = 0, tLate = 0, tNeed = 0, tLateNeed = 0;
+  var lines = ['تقرير كهرباء للأدوار الجاري العمل بها'];
+  var wipAll = 0,
+    needAll = 0;
   ELEC_SECTIONS.forEach(function (sec) {
-    var wip = [], late = [], need = [], lateNeed = [];
-    BUILDINGS.forEach(function (b) {
-      (BY_BUILDING[String(b)] || []).forEach(function (r) {
-        var ph = elecPhase(r, sec);
-        if (!ph) return;
-        var x = { b: String(b), f: r[1], days: ph.days };
-        if (ph.cls === 'wip') wip.push(x);
-        else if (ph.cls === 'late') late.push(x);
-        else if (ph.cls === 'need') need.push(x);
-        else lateNeed.push(x);
-      });
-    });
-    tWip += wip.length; tLate += late.length; tNeed += need.length; tLateNeed += lateNeed.length;
+    var g = elecGroups(sec, 'wip');
+    var n = elecCount(g);
+    wipAll += n;
     lines.push('');
     lines.push(sec.head);
-    elecPushGroup(lines, 'جاري', wip);
-    elecPushGroup(lines, 'متأخر (الخلية جاري وعدّت المدة)', late);
+    elecPushList(lines, g, true);
+    lines.push(sec.tot + ': ' + durWord(n));
+  });
+  ELEC_SECTIONS.forEach(function (sec) {
+    var g = elecGroups(sec, 'need');
+    var n = elecCount(g);
+    needAll += n;
+    lines.push('');
     lines.push(ELC_OPEN);
-    elecPushGroup(lines, 'مطلوب تسكين', need);
-    elecPushGroup(lines, 'متأخر (مطلوب تسكين)', lateNeed);
+    lines.push(sec.need);
+    elecPushList(lines, g, false);
+    lines.push('بعدد إجمالي ' + durWord(n) + ' ' + sec.needTot);
     lines.push(ELC_CLOSE);
   });
   lines.push('');
-  lines.push('الإجمالي — جاري ' + tWip + ' · متأخر ' + tLate + ' · مطلوب تسكين ' + tNeed + ' · متأخر (مطلوب تسكين) ' + tLateNeed);
+  lines.push('الإجمالي — ' + durWord(wipAll + needAll) + ' مفتوحة · جاري ' + wipAll + ' · مطلوب بدء ' + needAll);
   return lines;
 }
 
@@ -3452,14 +3368,8 @@ function viewAssistant() {
 function scrollChat() {
   try {
     /* الشاشة بتفتح على أول الرد (أول التقرير) مش على آخره */
-    var cw = document.querySelector('.chatwrap');
     var nodes = document.querySelectorAll('.msg.bot');
     var last = nodes.length ? nodes[nodes.length - 1] : null;
-    if (cw) {
-      /* 2.36: السكرول بقى جوه شاشة التقرير نفسها */
-      cw.scrollTop = last ? Math.max(0, last.offsetTop - 8) : cw.scrollHeight;
-      return;
-    }
     if (last && last.getBoundingClientRect) {
       var top = last.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 84;
       window.scrollTo(0, top > 0 ? top : 0);
@@ -3547,9 +3457,6 @@ var MRS_CFG = {
   appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
 };
 var MRS_ADMIN_EMAILS = ['mhtcivil7@gmail.com', 'mohamedhussein.elmotaheda.alex@gmail.com'];
-/* ===== 2.41: قفل مؤقت — بيخفي شاشة الأكواد تمامًا ويسيب الدخول للمستخدمين المفعّلين بس =====
-   للترجيع: خلي MRS_LOCK.on = false (سطر واحد) وارفع الملف. مفيش أي حاجة تانية تتغير. */
-var MRS_LOCK = { on: true };
 var MRS_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var MRS = {
   auth: null, db: null, user: null, admin: false, booted: false,
@@ -3596,11 +3503,10 @@ function mrsMsgBox() {
 }
 function mrsSetMsg(t, k) { MRS.msg = t || ''; MRS.msgKind = k || 'warn'; }
 function mrsPaintSignin() {
-  var steps = MRS_LOCK.on
-    ? '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>'
-    : '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>' +
-      '<div class="gstep"><div class="gnum">2</div><div class="gtxt">Request code<span>Sent to you by Mohamed</span></div></div>' +
-      '<div class="gstep"><div class="gnum">3</div><div class="gtxt">Sign in to application<span>Enter the code once</span></div></div>';
+  var steps =
+    '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>' +
+    '<div class="gstep"><div class="gnum">2</div><div class="gtxt">Request code<span>Sent to you by Mohamed</span></div></div>' +
+    '<div class="gstep"><div class="gnum">3</div><div class="gtxt">Sign in to application<span>Enter the code once</span></div></div>';
   var warn = mrsInApp() ? '<div class="gmsg gwarn">Open this link in Chrome or Safari to sign in with Google.</div>' : '';
   mrsMount(
     '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Protected application</div>' +
@@ -3638,17 +3544,9 @@ function mrsPaintCode() {
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') mrsUseCode(); });
   }
 }
-function mrsPaintLocked() {
-  mrsMount(
-    '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Protected application</div>' +
-    '<div class="gcard"><div class="gmsg gwarn">التطبيق بيتحدّث دلوقتي — الدخول مقفول مؤقتًا.</div>' +
-    '<div class="gnote">لو حسابك مفعّل هتدخل عادي أول ما التحديث يخلص. جرّب تفتح اللينك تاني بعد شوية.</div>' +
-    '<button class="gbtn gb2" onclick="location.reload()">Try again</button>' + mrsMsgBox() + '</div>'
-  );
-}
 function mrsPaint() {
   if (MRS.screen === 'admin') { mrsPaintAdmin(); return; }
-  if (MRS.screen === 'code') { if (MRS_LOCK.on) { mrsPaintLocked(); return; } mrsPaintCode(); return; }
+  if (MRS.screen === 'code') { mrsPaintCode(); return; }
   mrsPaintSignin();
 }
 function mrsFatal(t) {
