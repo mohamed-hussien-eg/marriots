@@ -332,7 +332,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.33';
+var APP_VERSION = '2.34';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1010,6 +1010,14 @@ function lateInfo(row) {
       out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
+  /* 2.34: توحيد تقرير الكهرباء مع المتأخرات — «مطلوب تسكين» من أول يوم بعد تم البوابة */
+  [['foundation', 'handover'], ['closure', 'bogs']].forEach(function (p) {
+    var kk2 = p[0], gate = p[1];
+    if (out[kk2]) return;
+    if (val(kk2) === 'done' || val(gate) !== 'done') return;
+    var gd = DATES[dateKey(b, f, gate)] || {};
+    out[kk2] = { need: true, days: 0, cell: codeFor(kk2, gd.cell || '') };
+  });
   return out;
 }
 function lateList() {
@@ -1092,7 +1100,7 @@ function lateRowsOf(k, cls) {
   return all.map(function (x) {
     return '<div class="lr"><span class="b">عمارة ' + esc(x.b) + '</span><span class="dot">·</span>' +
       '<span>الدور ' + esc(x.f) + '</span><span class="dot">·</span>' +
-      '<span class="d">' + (cls === 'need' ? 'محتاج تسكين · ' : 'متأخر ') + dayWord(x.days) + '</span></div>';
+      '<span class="d">' + (cls === 'need' ? (x.days ? 'محتاج تسكين · ' + dayWord(x.days) : 'مطلوب تسكين · من أول يوم') : 'متأخر ' + dayWord(x.days)) + '</span></div>';
   }).join('');
 }
 function dayWord(n) {
@@ -2655,32 +2663,53 @@ function elecPushList(lines, groups, wip) {
     });
   });
 }
+/* 2.34: منطق موحّد — نفس تصنيف «متأخرات المشروع» بالظبط */
+function elecPhase(row, sec) {
+  var v = statusOf(itemValue(row, sec.k));
+  var g = statusOf(itemValue(row, sec.gate));
+  if (v === 'done' || g !== 'done') return null;
+  var li = lateInfo(row)[sec.k] || {};
+  if (v === 'wip') return li.late ? { cls: 'late', days: li.days } : { cls: 'wip', days: 0 };
+  return li.late ? { cls: 'lateNeed', days: li.days } : { cls: 'need', days: 0 };
+}
+function elecPushGroup(lines, title, items) {
+  lines.push(title + ' — ' + durWord(items.length));
+  if (!items.length) {
+    lines.push('مفيش.');
+    return;
+  }
+  items.forEach(function (x) {
+    lines.push('عمارة ' + x.b + ' · ' + floorLabel(x.f) + (x.days ? ' · عدّى ' + x.days + ' يوم' : ''));
+  });
+}
 function elecReport() {
-  var lines = ['تقرير كهرباء للأدوار الجاري العمل بها'];
-  var wipAll = 0,
-    needAll = 0;
+  var lines = ['تقرير كهرباء — نفس منطق متأخرات المشروع'];
+  var tWip = 0, tLate = 0, tNeed = 0, tLateNeed = 0;
   ELEC_SECTIONS.forEach(function (sec) {
-    var g = elecGroups(sec, 'wip');
-    var n = elecCount(g);
-    wipAll += n;
+    var wip = [], late = [], need = [], lateNeed = [];
+    BUILDINGS.forEach(function (b) {
+      (BY_BUILDING[String(b)] || []).forEach(function (r) {
+        var ph = elecPhase(r, sec);
+        if (!ph) return;
+        var x = { b: String(b), f: r[1], days: ph.days };
+        if (ph.cls === 'wip') wip.push(x);
+        else if (ph.cls === 'late') late.push(x);
+        else if (ph.cls === 'need') need.push(x);
+        else lateNeed.push(x);
+      });
+    });
+    tWip += wip.length; tLate += late.length; tNeed += need.length; tLateNeed += lateNeed.length;
     lines.push('');
     lines.push(sec.head);
-    elecPushList(lines, g, true);
-    lines.push(sec.tot + ': ' + durWord(n));
-  });
-  ELEC_SECTIONS.forEach(function (sec) {
-    var g = elecGroups(sec, 'need');
-    var n = elecCount(g);
-    needAll += n;
-    lines.push('');
+    elecPushGroup(lines, 'جاري', wip);
+    elecPushGroup(lines, 'متأخر (الخلية جاري وعدّت المدة)', late);
     lines.push(ELC_OPEN);
-    lines.push(sec.need);
-    elecPushList(lines, g, false);
-    lines.push('بعدد إجمالي ' + durWord(n) + ' ' + sec.needTot);
+    elecPushGroup(lines, sec.need + ' (مطلوب تسكين)', need);
+    elecPushGroup(lines, 'متأخر ومحتاج تسكين', lateNeed);
     lines.push(ELC_CLOSE);
   });
   lines.push('');
-  lines.push('الإجمالي — ' + durWord(wipAll + needAll) + ' مفتوحة · جاري ' + wipAll + ' · مطلوب بدء ' + needAll);
+  lines.push('الإجمالي — جاري ' + tWip + ' · متأخر ' + tLate + ' · مطلوب تسكين ' + tNeed + ' · متأخر ومحتاج تسكين ' + tLateNeed);
   return lines;
 }
 
