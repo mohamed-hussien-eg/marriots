@@ -355,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.48';
+var APP_VERSION = '2.49';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -926,36 +926,68 @@ function noDateText(b, f, k) {
 }
 
 
-/* ====================== البنود المتأخرة (قواعد محمد ٢٢/١٢/٢٠٢٦) ======================
-   - المدد بأيام شغل، الجمعة مش بتتحسب.
-   - أعمال الجودة: ٥ أيام من تحويل الخلية لـ«جاري».
-   - قد المباني: «مطلوب تسكين مقاول مباني» يظهر بعد ٣ أيام من «أعمال الجودة = تم».
-   - تأسيس الكهرباء وصرف التكييف: ٥ أيام من «رفع المباني = تم».
-   - الطرطشة والبؤج: ٨ أيام من «جاري».
-   - تقفيل الكهرباء: ٥ أيام من «الطرطشة والبؤج = تم».
-   - ملو الأسقف: ١٠ أيام من «تقفيل الكهرباء = تم». ملو الحوائط: ٢٠ يوم.
+/* ====================== البنود المتأخرة (قواعد محمد ٢٣/١٢/٢٠٢٦) ======================
+   كل المدد في مكان واحد تحت (DUR)، وكل حساب الأيام بيمر على WORK — أيام شغل، الجمعة عطلة.
+   - أعمال الجودة: ٧ أيام من بدء الأعمال (الخلية «جاري»).
+   - قد المباني: ٣ أيام من انتهاء أعمال الجودة (تم).
+   - رفع المباني: ٢٥ يوم عمل من تاريخ ما «قد المباني» بقت تم — ويتحسب متأخر بس وهو «جاري».
+   - تأسيس الكهرباء وصرف التكييف: ٥ أيام من تم رفع المباني.
+   - الطرطشة والبؤج: ١٥ يوم من انتهاء التأسيس.
+   - تقفيل الكهرباء: ٧ أيام من تم الطرطشة.
+   - ملو الأسقف: ٢٠ يوم من تقفيل الكهرباء. ملو الحوائط: ٣٥ يوم من انتهاء التقفيل.
+   - يوم تسجيل البوابة نفسه مش بيتحسب — العدّ يبدأ من اليوم اللي بعده.
    - أي بند تاريخه من أول نسخة محفوظة في سجل الشيت (٢٨/١١) بيتعامل «قديم» ومش بيتحسب متأخر.
    - البند اللي لسه ما بدأش بيتحسب متأخر برضه لو المدة عدّت.
    ================================================================================ */
-var LATE = {
-  quality: 5,
+var DUR = {
+  quality: 7,
+  qad: 3,
+  raise_masonry: 25,
   foundation: 5,
-  bogs: 8,
-  closure: 5,
-  mlo_ceiling: 10,
-  mlo_walls: 20,
-  handover: 20,
-  qad_lag: 3
+  bogs: 15,
+  closure: 7,
+  mlo_ceiling: 20,
+  mlo_walls: 35
 };
-var DAYMS = 86400000;
-function addWorkDays(t, n) {
-  var d = new Date(t),
-    k = 0;
-  while (k < n) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 5) k++;
+/* أيام العمل — الجمعة عطلة. دي الدالة الوحيدة اللي بتتحسب بيها الميعاد وعدّ أيام التأخير */
+var WORK = {
+  off: 5,
+  isDay: function (d) {
+    return d.getDay() !== WORK.off;
+  },
+  /* عدد أيام العمل بعد يوم البداية لحد يوم النهاية (يوم البداية نفسه مش بيتحسب) */
+  between: function (fromT, toT) {
+    var d = new Date(fromT),
+      end = new Date(toT),
+      n = 0,
+      guard = 0;
+    d.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+    while (d.getTime() < end.getTime() && guard++ < 4000) {
+      d.setDate(d.getDate() + 1);
+      if (WORK.isDay(d)) n++;
+    }
+    return n;
+  },
+  /* تاريخ بعد n يوم عمل من يوم البداية */
+  add: function (fromT, n) {
+    var d = new Date(fromT),
+      k = 0,
+      guard = 0;
+    d.setHours(0, 0, 0, 0);
+    while (k < n && guard++ < 4000) {
+      d.setDate(d.getDate() + 1);
+      if (WORK.isDay(d)) k++;
+    }
+    return d.getTime();
+  },
+  /* كام يوم عمل عدّى زيادة عن مهلة n من يوم البداية (٠ = لسه في الميعاد) */
+  lateDays: function (fromT, n) {
+    return WORK.between(fromT, today0()) - n;
   }
-  return d.getTime();
+};
+function addWorkDays(t, n) {
+  return WORK.add(t, n);
 }
 function today0() {
   var d = new Date();
@@ -998,31 +1030,31 @@ function lateInfo(row) {
   function check(itemKey, a, days, cond) {
     if (!cond) return;
     if (!a) return;
-    var dueT = addWorkDays(a.t, days);
-    var dueD = new Date(dueT);
-    dueD.setHours(0, 0, 0, 0);
-    var due = dueD.getTime();
-    if (today0() > due) out[itemKey] = {
+    var late = WORK.lateDays(a.t, days);
+    if (late < 1) return;
+    out[itemKey] = {
       late: true,
-      days: Math.max(1, Math.round((today0() - due) / DAYMS)),
-      due: due,
+      days: late,
+      due: WORK.add(a.t, days),
       cell: codeFor(itemKey, a.cell)
     };
   }
-  check('quality', anchor('quality', 'wip'), LATE.quality, val('quality') === 'wip');
+  check('quality', anchor('quality', 'wip'), DUR.quality, val('quality') === 'wip');
   if (val('qad') === 'empty' && val('quality') === 'done') {
     var qd = anchor('quality', 'done');
-    if (qd && !qd.old && today0() >= qd.t + LATE.qad_lag * DAYMS) out.qad = {
+    if (qd && !qd.old && WORK.between(qd.t, today0()) >= DUR.qad) out.qad = {
       need: true
     };
   }
-  check('foundation', anchor('handover', 'done'), LATE.foundation, val('foundation') !== 'done' && val('handover') === 'done');
-  check('bogs', anchor('foundation', 'done'), LATE.bogs, val('bogs') !== 'done' && val('foundation') === 'done');
-  check('handover', anchor('quality', 'done'), LATE.handover, val('handover') !== 'done' && val('quality') === 'done');
-  check('qad', anchor('quality', 'done'), LATE.qad_lag, val('qad') !== 'done' && val('quality') === 'done');
-  check('closure', anchor('bogs', 'done'), LATE.closure, val('closure') !== 'done' && val('bogs') === 'done');
-  check('mlo_ceiling', anchor('closure', 'done'), LATE.mlo_ceiling, val('mlo_ceiling') !== 'done' && val('closure') === 'done');
-  check('mlo_walls', anchor('closure', 'done'), LATE.mlo_walls, val('mlo_walls') !== 'done' && val('closure') === 'done');
+  check('foundation', anchor('handover', 'done'), DUR.foundation, val('foundation') !== 'done' && val('handover') === 'done');
+  check('bogs', anchor('foundation', 'done'), DUR.bogs, val('bogs') !== 'done' && val('foundation') === 'done');
+  /* 2.49: رفع المباني — ٢٥ يوم عمل من تاريخ ما «قد المباني» بقت تم، ويتحسب متأخر بس لما يكون «جاري».
+     الخلية الفاضية أو «-» متبقاش متأخرة (بتفضل «مطلوب تسكين» زي ما هي). */
+  check('handover', anchor('qad', 'done'), DUR.raise_masonry, val('handover') === 'wip' && val('qad') === 'done');
+  check('qad', anchor('quality', 'done'), DUR.qad, val('qad') !== 'done' && val('quality') === 'done');
+  check('closure', anchor('bogs', 'done'), DUR.closure, val('closure') !== 'done' && val('bogs') === 'done');
+  check('mlo_ceiling', anchor('closure', 'done'), DUR.mlo_ceiling, val('mlo_ceiling') !== 'done' && val('closure') === 'done');
+  check('mlo_walls', anchor('closure', 'done'), DUR.mlo_walls, val('mlo_walls') !== 'done' && val('closure') === 'done');
   /* 2.44: المباني والكهرباء والطرطشة — خلية فاضية (أو «-») بعد ما البوابة «تم» = «مطلوب تسكين»؛
      ولو عدّت المدة كمان = «متأخر N يوم (مطلوب تسكين)». خلية «جاري» = عدّ الأيام بس. */
   var TRADE = { qad: 1, handover: 1, foundation: 1, bogs: 1, closure: 1 };
@@ -3931,3 +3963,4 @@ mrsStart();
 </script>
 </body>
 </html>
+
