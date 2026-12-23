@@ -355,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.44';
+var APP_VERSION = '2.45';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -2675,35 +2675,52 @@ function elecPushList(lines, groups, wip) {
     });
   });
 }
+/* 2.45: تقرير الكهرباء جوه المساعد بياخد نفس حساب ويندو «متأخرات المشروع» بالحرف —
+   نفس lateList() ونفس الصياغة: مطلوب تسكين / متأخر N يوم / متأخر N يوم (مطلوب تسكين) */
+function lateLabel(x) {
+  if (x.cls === 'need') return 'مطلوب تسكين';
+  return 'متأخر ' + dayWord(x.days) + (x.need ? ' (مطلوب تسكين)' : '');
+}
+function lateLine(x) {
+  return 'عمارة ' + x.b + ' · ' + floorLabel(x.f) + ' · ' + lateLabel(x);
+}
+function lateRowsOfKey(k) {
+  return lateList().filter(function (x) { return x.k === k; });
+}
 function elecReport() {
-  var lines = ['تقرير كهرباء للأدوار الجاري العمل بها'];
-  var wipAll = 0,
-    needAll = 0;
-  ELEC_SECTIONS.forEach(function (sec) {
-    var g = elecGroups(sec, 'wip');
-    var n = elecCount(g);
-    wipAll += n;
+  var lines = ['تقرير الكهرباء — نفس حساب ويندو المتأخرات'];
+  var tL = 0, tN = 0;
+  [['foundation', 'التأسيس'], ['closure', 'التقفيل']].forEach(function (p) {
+    var rows = lateRowsOfKey(p[0]);
+    var nL = rows.filter(function (x) { return x.cls === 'late'; }).length;
+    var nN = rows.length - nL;
+    tL += nL; tN += nN;
     lines.push('');
-    lines.push(sec.head);
-    elecPushList(lines, g, true);
-    lines.push(sec.tot + ': ' + durWord(n));
-  });
-  ELEC_SECTIONS.forEach(function (sec) {
-    var g = elecGroups(sec, 'need');
-    var n = elecCount(g);
-    needAll += n;
-    lines.push('');
-    lines.push(ELC_OPEN);
-    lines.push(sec.need);
-    elecPushList(lines, g, false);
-    lines.push('بعدد إجمالي ' + durWord(n) + ' ' + sec.needTot);
-    lines.push(ELC_CLOSE);
+    lines.push('الكهرباء — ' + p[1]);
+    if (!rows.length) lines.push('مفيش.');
+    rows.forEach(function (x) { lines.push(lateLine(x)); });
+    lines.push('إجمالي ' + p[1] + ': ' + durWord(rows.length) + (rows.length ? ' (متأخر ' + nL + ' · مطلوب تسكين ' + nN + ')' : ''));
   });
   lines.push('');
-  lines.push('الإجمالي — ' + durWord(wipAll + needAll) + ' مفتوحة · جاري ' + wipAll + ' · مطلوب بدء ' + needAll);
+  lines.push('الإجمالي: ' + durWord(tL + tN) + ' — متأخر ' + tL + ' · مطلوب تسكين ' + tN);
   return lines;
 }
-
+/* 2.45: تقرير المتأخرات كامل — نفس تقسيم ويندو المتأخرات */
+function lateReport() {
+  var all = lateList();
+  var lines = ['متأخرات المشروع — نفس ويندو المتأخرات'];
+  LATE_SECTIONS.forEach(function (sec) {
+    var rows = all.filter(function (x) { return sec.keys.indexOf(x.k) >= 0; });
+    lines.push('');
+    lines.push(sec.t);
+    if (!rows.length) lines.push('مفيش.');
+    rows.forEach(function (x) { lines.push(lateLine(x)); });
+  });
+  var nL = all.filter(function (x) { return x.cls === 'late'; }).length;
+  lines.push('');
+  lines.push('الإجمالي: ' + durWord(all.length) + ' — متأخر ' + nL + ' · مطلوب تسكين ' + (all.length - nL));
+  return lines;
+}
 /* ===== بيان أعمال الجودة (الأدوار الجارية) ===== */
 function qualityReport() {
   var lines = ['بيان أعمال الجودة — الأدوار الجارية'];
@@ -2914,6 +2931,19 @@ function answer(raw) {
     f: f || null
   };
 
+  /* ===== 2.45: تقرير المتأخرات — نفس تقسيم الويندو ===== */
+  if (DATA.length && (rawq.indexOf('تقرير المتأخرات') > -1 || rawq.indexOf('متأخرات المشروع') > -1)) {
+    return {
+      lines: lateReport(),
+      chips: [{
+        t: 'تقرير الكهرباء',
+        q: 'تقرير كهرباء الأدوار المفتوحة'
+      }, {
+        t: 'تقرير بياض المحارة',
+        q: 'تقرير بياض المحارة'
+      }]
+    };
+  }
   /* ===== تقرير كهرباء الأدوار المفتوحة ===== */
   var elecAsk = rawq.indexOf('كهرب') > -1 || rawq.indexOf('مفتوح') > -1;
   var elecB = detectBuilding(rawq);
@@ -3325,21 +3355,30 @@ function chatSeed() {
   chat = [{
     who: 'bot',
     lines: ['أهلاً. اسألني عن أي بند في أي عمارة، وأقولك تم في أنهي أدوار ولسه أنهي أدوار.', 'وتقدر تسألني «تقرير خرسانة المشروع» أو «تقرير بياض المحارة»، وبعدها «التفصيل».'],
+    chips: []
+  }, {
+    /* 2.45: قسم «تقارير سريعة للمشروع» — تقارير جاهزة بضغطة */
+    who: 'bot',
+    title: 'تقارير سريعة للمشروع',
+    lines: ['اختار تقرير جاهز:'],
     chips: [{
-      t: 'بيان أعمال الجودة',
-      q: 'بيان أعمال الجودة'
+      t: 'متأخرات المشروع',
+      q: 'تقرير المتأخرات'
     }, {
-      t: 'بيان أعمال المباني',
-      q: 'بيان أعمال المباني'
-    }, {
-      t: 'تقرير كهرباء الأدوار المفتوحة',
+      t: 'تقرير الكهرباء',
       q: 'تقرير كهرباء الأدوار المفتوحة'
+    }, {
+      t: 'تقرير بياض المحارة',
+      q: 'تقرير بياض المحارة'
     }, {
       t: 'تقرير خرسانة المشروع',
       q: 'تقرير خرسانة المشروع'
     }, {
-      t: 'تقرير بياض المحارة',
-      q: 'تقرير بياض المحارة'
+      t: 'بيان أعمال المباني',
+      q: 'بيان أعمال المباني'
+    }, {
+      t: 'بيان أعمال الجودة',
+      q: 'بيان أعمال الجودة'
     }]
   }];
 }
