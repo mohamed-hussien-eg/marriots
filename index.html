@@ -332,7 +332,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.34';
+var APP_VERSION = '2.35';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1014,7 +1014,7 @@ function lateInfo(row) {
   [['foundation', 'handover'], ['closure', 'bogs']].forEach(function (p) {
     var kk2 = p[0], gate = p[1];
     if (out[kk2]) return;
-    if (val(kk2) === 'done' || val(gate) !== 'done') return;
+    if (val(kk2) === 'done' || val(kk2) === 'wip' || val(gate) !== 'done') return;
     var gd = DATES[dateKey(b, f, gate)] || {};
     out[kk2] = { need: true, days: 0, cell: codeFor(kk2, gd.cell || '') };
   });
