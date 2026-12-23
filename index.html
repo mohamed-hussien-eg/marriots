@@ -339,7 +339,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.40';
+var APP_VERSION = '2.41';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -3547,6 +3547,9 @@ var MRS_CFG = {
   appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
 };
 var MRS_ADMIN_EMAILS = ['mhtcivil7@gmail.com', 'mohamedhussein.elmotaheda.alex@gmail.com'];
+/* ===== 2.41: قفل مؤقت — بيخفي شاشة الأكواد تمامًا ويسيب الدخول للمستخدمين المفعّلين بس =====
+   للترجيع: خلي MRS_LOCK.on = false (سطر واحد) وارفع الملف. مفيش أي حاجة تانية تتغير. */
+var MRS_LOCK = { on: true };
 var MRS_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var MRS = {
   auth: null, db: null, user: null, admin: false, booted: false,
@@ -3593,10 +3596,11 @@ function mrsMsgBox() {
 }
 function mrsSetMsg(t, k) { MRS.msg = t || ''; MRS.msgKind = k || 'warn'; }
 function mrsPaintSignin() {
-  var steps =
-    '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>' +
-    '<div class="gstep"><div class="gnum">2</div><div class="gtxt">Request code<span>Sent to you by Mohamed</span></div></div>' +
-    '<div class="gstep"><div class="gnum">3</div><div class="gtxt">Sign in to application<span>Enter the code once</span></div></div>';
+  var steps = MRS_LOCK.on
+    ? '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>'
+    : '<div class="gstep"><div class="gnum now">1</div><div class="gtxt">Sign in with Google<span>Use your Google account</span></div></div>' +
+      '<div class="gstep"><div class="gnum">2</div><div class="gtxt">Request code<span>Sent to you by Mohamed</span></div></div>' +
+      '<div class="gstep"><div class="gnum">3</div><div class="gtxt">Sign in to application<span>Enter the code once</span></div></div>';
   var warn = mrsInApp() ? '<div class="gmsg gwarn">Open this link in Chrome or Safari to sign in with Google.</div>' : '';
   mrsMount(
     '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Protected application</div>' +
@@ -3634,9 +3638,17 @@ function mrsPaintCode() {
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') mrsUseCode(); });
   }
 }
+function mrsPaintLocked() {
+  mrsMount(
+    '<div class="glogo">M</div><h1>Marriots</h1><div class="gsub">Protected application</div>' +
+    '<div class="gcard"><div class="gmsg gwarn">التطبيق بيتحدّث دلوقتي — الدخول مقفول مؤقتًا.</div>' +
+    '<div class="gnote">لو حسابك مفعّل هتدخل عادي أول ما التحديث يخلص. جرّب تفتح اللينك تاني بعد شوية.</div>' +
+    '<button class="gbtn gb2" onclick="location.reload()">Try again</button>' + mrsMsgBox() + '</div>'
+  );
+}
 function mrsPaint() {
   if (MRS.screen === 'admin') { mrsPaintAdmin(); return; }
-  if (MRS.screen === 'code') { mrsPaintCode(); return; }
+  if (MRS.screen === 'code') { if (MRS_LOCK.on) { mrsPaintLocked(); return; } mrsPaintCode(); return; }
   mrsPaintSignin();
 }
 function mrsFatal(t) {
