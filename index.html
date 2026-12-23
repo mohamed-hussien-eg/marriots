@@ -337,7 +337,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.36';
+var APP_VERSION = '2.37';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1015,7 +1015,7 @@ function lateInfo(row) {
       out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
-  /* 2.34: توحيد تقرير الكهرباء مع المتأخرات — «مطلوب تسكين» من أول يوم بعد تم البوابة */
+  /* 2.34: توحيد تقرير الكهرباء مع المتأخرات — «مطلوب تسكين» بمجرد تم البوابة */
   [['foundation', 'handover'], ['closure', 'bogs']].forEach(function (p) {
     var kk2 = p[0], gate = p[1];
     if (out[kk2]) return;
@@ -1031,8 +1031,9 @@ function lateList() {
     var li = lateInfo(r);
     for (var k in li) {
       if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
-      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late' });
-      if (li[k].need) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'need' });
+      /* 2.37: متأخر ومطلوب تسكين = سطر واحد «متأخر N يوم (مطلوب تسكين)» */
+      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late', need: !!li[k].need });
+      else if (li[k].need) out.push({ b: String(r[0]), f: r[1], k: k, days: 0, cell: li[k].cell || '', cls: 'need', need: true });
     }
   });
   out.sort(function (x, y) {
@@ -1091,7 +1092,7 @@ var CALC_RULES = [
   'أعمال الجودة — 5 أيام من بدء الأعمال يعتبر متأخر',
   'قد المباني — 3 أيام من انتهاء الجودة (محتاج تسكين)',
   'رفع المباني — 20 يوم من انتهاء أعمال الجودة يعتبر الدور متأخر مباني',
-  'تأسيس الكهرباء — من أول يوم بعد تم رفع المباني يظهر «مطلوب تسكين»؛ ولو عدّت 5 أيام والخلية فاضية يتحسب «متأخر» و«محتاج تسكين» مع بعض',
+  'تأسيس الكهرباء — بعد تم رفع المباني يظهر «مطلوب تسكين»؛ ولو عدّت 5 أيام والخلية فاضية يتحسب «متأخر N يوم (مطلوب تسكين)»',
   'الطرطشة والبؤج — 8 أيام من انتهاء التأسيس يعتبر متأخر',
   'تقفيل الكهرباء — 5 أيام من تم الطرطشة يعتبر متأخر',
   'ملو الأسقف — 10 أيام من تقفيل الكهرباء يعتبر متأخر بياض محارة',
@@ -1102,10 +1103,10 @@ var CALC_RULES = [
 function elecLinkRow() {
   var all = lateList().filter(function (x) { return x.k === 'foundation' || x.k === 'closure'; });
   var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
-  var nNeed = all.filter(function (x) { return x.cls === 'need'; }).length;
+  var nNeed = all.filter(function (x) { return x.cls === 'need' || x.need; }).length;
   return '<div class="lg"><button class="lgh elecbtn" onclick="openElecReport()">' +
     '<span class="lgh-t">تقرير الكهرباء</span>' +
-    '<span class="ecnt">' + nLate + ' متأخر · ' + nNeed + ' محتاج تسكين</span>' +
+    '<span class="ecnt">' + nLate + ' متأخر · ' + nNeed + ' مطلوب تسكين</span>' +
     '<span class="cs">›</span></button></div>';
 }
 function openElecReport() {
@@ -1127,7 +1128,7 @@ function lateRowsOf(k, cls) {
   return all.map(function (x) {
     return '<div class="lr"><span class="b">عمارة ' + esc(x.b) + '</span><span class="dot">·</span>' +
       '<span>الدور ' + esc(x.f) + '</span><span class="dot">·</span>' +
-      '<span class="d">' + (cls === 'need' ? (x.days ? 'محتاج تسكين · ' + dayWord(x.days) : 'مطلوب تسكين · من أول يوم') : 'متأخر ' + dayWord(x.days)) + '</span></div>';
+      '<span class="d">' + (cls === 'need' ? 'مطلوب تسكين' : 'متأخر ' + dayWord(x.days) + (x.need ? ' (مطلوب تسكين)' : '')) + '</span></div>';
   }).join('');
 }
 function dayWord(n) {
@@ -1144,7 +1145,7 @@ function groupCount(g, cls) {
 function lateWindow() {
   var all = lateList();
   var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
-  var nNeed = all.filter(function (x) { return x.cls === 'need'; }).length;
+  var nNeed = all.filter(function (x) { return x.cls === 'need' || x.need; }).length;
   var html = '<div class="obwin" onclick="lateBg(event)"><div class="obsheet" onclick="event.stopPropagation()">' +
     '<div class="obhd"><span class="t">متأخرات المشروع</span><button class="x" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
     '<div class="obsub">البنود المتأخرة بالمشروع محتاجين نتابعها · ' + whenText(sheet.at) + '</div>';
@@ -2745,8 +2746,8 @@ function elecReport() {
     elecPushGroup(lines, 'جاري', wip);
     elecPushGroup(lines, 'متأخر (الخلية جاري وعدّت المدة)', late);
     lines.push(ELC_OPEN);
-    elecPushGroup(lines, sec.need + ' (مطلوب تسكين)', need);
-    elecPushGroup(lines, 'متأخر ومحتاج تسكين', lateNeed);
+    elecPushGroup(lines, 'مطلوب تسكين', need);
+    elecPushGroup(lines, 'متأخر (مطلوب تسكين)', lateNeed);
     lines.push(ELC_CLOSE);
   });
   lines.push('');
