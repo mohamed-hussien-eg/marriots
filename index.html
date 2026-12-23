@@ -339,7 +339,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.38';
+var APP_VERSION = '2.39';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1171,7 +1171,6 @@ function renderGroups(cls) {
     var n = groupCount(g, cls);
     /* 2.36: الكهرباء بقت سطر واحد بيوّدي على التقرير الواحد */
     if (g.t === 'الكهرباء') {
-      if (cls === 'need') return;
       html += elecLinkRow();
       return;
     }
