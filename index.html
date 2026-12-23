@@ -189,10 +189,11 @@ svg{width:100%;height:100%;display:block}
 .obtable tr:last-child td{border-bottom:0}
 .obtable td.on{width:14px;color:#8A97A4;font-size:9.5px}
 .obtable td.ot{width:56px;font-size:10px;white-space:nowrap}
-.obtable td.os{width:58px;font-size:10px}
+.obtable td.os{width:104px;font-size:9.5px}
 .obtable td.od{width:62px;font-size:9.5px;color:#4E5F6E;white-space:nowrap}
-.opill{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
+.opill{display:inline-block;border-radius:999px;padding:1px 6px;font-size:9.5px;line-height:1.6;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
 .opill.open{background:#FBE7E3;color:#B0442C}
+.opill.wip{background:#FFF4E2;color:#A9631A}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -278,6 +279,9 @@ body.gated #app,body.gated #fab{display:none!important}
 #gate .gcode.none{color:#B6C3D0;letter-spacing:0;font-weight:700}
 #gate .gx{border:1px solid #E9A79A;background:#FDF2EF;color:#C0392B;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;font-family:inherit;flex:0 0 auto}
 #gate .gm{border:1px solid #D7E3EF;background:#F8FBFE;color:#23415F;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;font-family:inherit;flex:0 0 auto}
+#gate .gm.off{border-color:#E9A79A;background:#FDF2EF;color:#C0392B}
+#gate .gm.on{border-color:#BFE0CE;background:#E8F5EE;color:#2E7D5B}
+#gate .gpause{font-size:10.5px;font-weight:800;color:#A9631A;background:#FFF4E2;border-radius:999px;padding:2px 8px;flex:0 0 auto}
 #gate .gback{border:0;background:none;color:#2E6FA8;font-size:12.5px;font-weight:800;font-family:inherit;padding:6px 0;margin-top:10px}
 #gate .gempty{font-size:12px;color:#9AA9B8;padding:14px 0;text-align:center}
 .adm{position:relative;flex:0 0 auto;width:34px;height:34px;border-radius:11px;border:1px solid #D7E3EF;background:#F2F8FF;color:#23415F;display:flex;align-items:center;justify-content:center;padding:0;margin-right:2px}
@@ -331,7 +335,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.30';
+var APP_VERSION = '2.42';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -571,35 +575,36 @@ function parseSheet(obj) {
 }
 /* جدول «معوقات المشروع» اللي فوق صفوف الأدوار في نفس التاب — قراءة بس */
 function parseObstacles(rows, hi) {
-  var hIdx = -1,
-    i, j;
-  for (i = 0; i < hi; i++) {
+  /* 2.32: بلوك المعوقات بقى جنب الجدول وممكن يكون هيدره في نفس صف هيدر الجدول */
+  var hIdx = -1, i, j;
+  for (i = 0; i <= hi; i++) {
     var cs0 = rows[i].c || [];
+    var hasItem = false, hasState = false;
     for (j = 0; j < cs0.length; j++) {
-      if (cellVal(cs0[j]) === 'البند') {
-        hIdx = i;
-        break;
-      }
+      var v0 = cellVal(cs0[j]);
+      if (v0 === 'البند') hasItem = true;
+      if (v0 === 'الحالة') hasState = true;
     }
-    if (hIdx >= 0) break;
+    if (hasItem && hasState) { hIdx = i; break; }
   }
   if (hIdx < 0) return [];
   var h = rows[hIdx].c || [];
-  var mi = -1,
-    mt = -1,
-    ms = -1,
-    md = -1;
+  var mi = -1, mt = -1, ms = -1, md = -1;
   for (j = 0; j < h.length; j++) {
     var v = cellVal(h[j]);
-    if (v === 'البند') mi = j;else if (v === 'النوع') mt = j;else if (v === 'الحالة') ms = j;else if (v.indexOf('تاريخ') === 0) md = j;
+    if (v === 'البند') mi = j;
+    else if (v === 'النوع') mt = j;
+    else if (v === 'الحالة') ms = j;
+    else if (v.indexOf('تاريخ') === 0) md = j;
   }
   var out = [];
-  for (i = hIdx + 1; i < hi; i++) {
+  for (i = hIdx + 1; i < rows.length; i++) {
     var cs = rows[i].c || [];
     var item = mi >= 0 ? cellVal(cs[mi]) : '';
     if (!item) continue;
+    if (item === 'البند') continue;
     out.push({
-      n: cellVal(cs[0]),
+      n: mi > 0 ? cellVal(cs[mi - 1]) : cellVal(cs[0]),
       item: item,
       type: mt >= 0 ? cellVal(cs[mt]) : '',
       status: ms >= 0 ? cellVal(cs[ms]) : '',
@@ -1518,17 +1523,22 @@ function viewBuildings() {
 function obstRow() {
   var n = OBST.length ? obstOpenCount() : 0;
   var lateBtn = '<button class="dc late" onclick="openLate()"><span class="dt">متأخرات المشروع</span><span class="ds">البنود المتأخرة بالمشروع محتاجين نتابعها</span><span class="dcv">' + IC.chev + '</span></button>';
-  var obBtn = n ? '<button class="dc" onclick="openObst()"><span class="dt">معوقات المشروع</span><span class="ds">العوائق المسجلة على الأدوار</span><span class="dcv">' + IC.chev + '</span></button>' : '';
+  var obBtn = '<button class="dc" onclick="openObst()"><span class="dt">معوقات المشروع</span><span class="ds">العوائق المسجلة على الأدوار</span><span class="dcv">' + IC.chev + '</span></button>';
   return '<div class="duo">' + lateBtn + obBtn + '</div>';
 }
 function obstWindow() {
   var open = OBST.filter(function (o) { return !obstResolved(o); });
-  var rows = open.map(function (o, i) {
-    var cls = 'opill open';
-    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(o.status) + '</span></td>' + '<td class="od">' + esc(o.date) + '</td>' + '</tr>';
+  var rows = OBST.map(function (o, i) {
+    var st = String(o.status || '');
+    var done = st.indexOf('تم حل') > -1 || st.indexOf('اتحل') > -1 || st.indexOf('انحل') > -1;
+    var wip = !done && st.indexOf('جاري') > -1;
+    var cls = done ? 'opill' : wip ? 'opill wip' : 'opill open';
+    /* الحالات التلاتة: قائم / جاري العمل عليه / تم حله بتاريخ — التاريخ جزء من الحالة */
+    var lbl = done ? ('تم حله' + (o.date ? ' بتاريخ ' + o.date : '')) : wip ? 'جاري العمل عليه' : 'قائم';
+    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(lbl) + '</span></td>' + '</tr>';
   }).join('');
-  if (!rows) rows = '<tr><td colspan="5" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات قائمة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:56px"><col style="width:58px"><col style="width:62px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  if (!rows) rows = '<tr><td colspan="4" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
@@ -3461,7 +3471,7 @@ var MRS_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var MRS = {
   auth: null, db: null, user: null, admin: false, booted: false,
   screen: 'signin', msg: '', msgKind: 'warn', busy: false,
-  reqs: [], users: [], pend: 0, denied: false
+  reqs: [], users: [], pend: 0, denied: false, paused: false
 };
 function mrsEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -3518,7 +3528,9 @@ function mrsPaintSignin() {
 function mrsPaintCode() {
   var email = MRS.user && MRS.user.email ? MRS.user.email : '';
   var head = '<div class="grow"><b>Your Google account</b><i>' + mrsEsc(email) + '</i></div>';
-  var warn = MRS.denied
+  var warn = MRS.paused
+    ? '<div class="gmsg gbad">Your code is paused — ask Mohamed to switch it back on</div>'
+    : MRS.denied
     ? '<div class="gmsg ggray">This account has been revoked — ask Mohamed for a new one.</div>'
     : '<div class="gmsg gwarn">Your email is not activated yet — request the code from Mohamed</div>';
   mrsMount(
@@ -3608,7 +3620,9 @@ function mrsCheckUser() {
   var u = MRS.user;
   mrsUserRef(u.uid).get().then(function (snap) {
     var d = snap.exists ? snap.data() : null;
-    if (d && d.state === 'active') { mrsBoot(false); return; }
+    /* 2.42: الكود ممكن يكون موقوف مؤقتًا (paused) من شاشة المستخدمين */
+    MRS.paused = !!(d && d.state === 'active' && d.paused);
+    if (d && d.state === 'active' && !d.paused) { mrsBoot(false); return; }
     MRS.denied = !!(d && d.state === 'revoked');
     MRS.screen = 'code';
     mrsPaint();
@@ -3645,6 +3659,7 @@ function mrsUseCode() {
   MRS.busy = true; mrsSetMsg(''); mrsPaint();
   var u = MRS.user;
   var codeRef = MRS.db.collection('marriots_codes').doc(id);
+  var uRef = mrsUserRef(u.uid);
   MRS.db.runTransaction(function (tr) {
     return tr.get(codeRef).then(function (snap) {
       if (!snap.exists) throw new Error('bad');
@@ -3652,13 +3667,19 @@ function mrsUseCode() {
       if (d.state === 'revoked') throw new Error('revoked');
       if (d.state === 'used' && d.usedBy && d.usedBy !== u.uid) throw new Error('used');
       if (d.forUid && d.forUid !== u.uid) throw new Error('used');
-      tr.set(codeRef, { state: 'used', usedBy: u.uid, usedEmail: u.email || '', usedAt: Date.now() }, { merge: true });
-      tr.set(mrsUserRef(u.uid), { email: u.email || '', name: u.displayName || '', state: 'active', code: mrsDash(id), codeId: id, activatedAt: Date.now() }, { merge: true });
+      return tr.get(uRef).then(function (us) {
+        /* 2.42: كود موقوف مؤقتًا مايفتحش التطبيق */
+        var ud = us.exists ? us.data() : null;
+        if (ud && ud.paused) throw new Error('paused');
+        tr.set(codeRef, { state: 'used', usedBy: u.uid, usedEmail: u.email || '', usedAt: Date.now() }, { merge: true });
+        tr.set(uRef, { email: u.email || '', name: u.displayName || '', state: 'active', code: mrsDash(id), codeId: id, activatedAt: Date.now() }, { merge: true });
+      });
     });
   }).then(function () { MRS.busy = false; mrsBoot(false); }).catch(function (err) {
     MRS.busy = false;
     var m = err && err.message ? err.message : '';
-    if (m === 'revoked') mrsSetMsg('This code has been revoked — ask Mohamed for a new one', 'gray');
+    if (m === 'paused') mrsSetMsg('Your code is paused — ask Mohamed to switch it back on', 'gray');
+    else if (m === 'revoked') mrsSetMsg('This code has been revoked — ask Mohamed for a new one', 'gray');
     else if (m === 'used') mrsSetMsg('This code has already been used — each code works once', 'gray');
     else if (m === 'bad') mrsSetMsg('Wrong code — check it and try again', 'bad');
     else if (err && err.code === 'permission-denied') mrsSetMsg('This code cannot be used on this email — ask Mohamed.', 'gray');
@@ -3806,9 +3827,16 @@ function mrsPaintAdmin() {
     if (isAdm) act = '';
     else if (u.state === 'revoked') act = '<button class="gm" onclick="mrsActivate(\'' + mrsEsc(u.uid) + '\')">فعّال</button>';
     else act = '<button class="gx" onclick="mrsRevoke(\'' + mrsEsc(u.uid) + '\')">إلغاء</button>';
+    /* 2.42: زرار إيقاف مؤقت للكود قدام كل مستخدم — بيرجّعه من غير ما يلغي الكود */
+    var pz = '';
+    if (!isAdm && u.state !== 'revoked') {
+      pz = u.paused
+        ? '<button class="gm on" onclick="mrsResume(\'' + mrsEsc(u.uid) + '\')">تشغيل الكود</button>'
+        : '<button class="gm off" onclick="mrsPause(\'' + mrsEsc(u.uid) + '\')">إيقاف مؤقت</button>';
+    }
     var sl = mrsSeenLabel(u.lastSeen);
     var seenTxt = sl.none ? sl.txt : 'آخر دخول: ' + sl.txt;
-    h += '<div class="gline"><span class="gmail' + (isAdm ? ' mut' : '') + '">' + mrsEsc(u.email || '') + '</span>' + code + act +
+    h += '<div class="gline"><span class="gmail' + (isAdm ? ' mut' : '') + '">' + mrsEsc(u.email || '') + '</span>' + code + (u.paused && !isAdm ? '<span class="gpause">موقوف مؤقتًا</span>' : '') + pz + act +
       '<span class="gseen" style="color:' + sl.c + '">' + mrsEsc(seenTxt) + '</span></div>';
   }
   h += '</div>' + mrsMsgBox() + '<button class="gback" onclick="mrsCloseAdmin()">رجوع للتطبيق</button>';
@@ -3835,6 +3863,20 @@ function mrsRevoke(uid) {
   if (u.codeId) b.set(MRS.db.collection('marriots_codes').doc(u.codeId), { state: 'revoked', revokedAt: Date.now() }, { merge: true });
   b.commit().then(function () { mrsSetMsg('اتلغى: ' + (u.email || ''), 'ok'); mrsLoadAdmin(); })
     .catch(function () { mrsSetMsg('مش قادر ألغي — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+function mrsPause(uid) {
+  var u = null, i;
+  for (i = 0; i < (MRS.users || []).length; i++) if (MRS.users[i].uid === uid) u = MRS.users[i];
+  MRS.db.collection('marriots_users').doc(uid).set({ paused: true, pausedAt: Date.now() }, { merge: true })
+    .then(function () { mrsSetMsg('اتوقف مؤقتًا: ' + (u && u.email ? u.email : '') + ' — الكود زي ما هو', 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر أوقفه — جرب تاني', 'bad'); mrsPaintAdmin(); });
+}
+function mrsResume(uid) {
+  var u = null, i;
+  for (i = 0; i < (MRS.users || []).length; i++) if (MRS.users[i].uid === uid) u = MRS.users[i];
+  MRS.db.collection('marriots_users').doc(uid).set({ paused: false, resumedAt: Date.now() }, { merge: true })
+    .then(function () { mrsSetMsg('رجع شغال: ' + (u && u.email ? u.email : '') + ' — بنفس الكود', 'ok'); mrsLoadAdmin(); })
+    .catch(function () { mrsSetMsg('مش قادر أرجّعه — جرب تاني', 'bad'); mrsPaintAdmin(); });
 }
 function mrsActivate(uid) {
   MRS.db.collection('marriots_users').doc(uid).set({ state: 'active', activatedAt: Date.now() }, { merge: true })
