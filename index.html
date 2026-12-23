@@ -183,6 +183,26 @@ svg{width:100%;height:100%;display:block}
 .obhd .t{font-size:15px;font-weight:800;flex:1}
 .obhd .x{background:none;border:0;color:#8A97A4;font-size:18px;font-weight:800;cursor:pointer;padding:2px 6px}
 .obsub{font-size:11px;color:#8A97A4;padding:8px 14px 0}
+.obwin.lwo{background:#E8EDF2;align-items:flex-start;justify-content:center;padding:10px}
+.lwsh{width:100%;max-width:470px;max-height:calc(100vh - 20px);display:flex;flex-direction:column;gap:10px}
+.lwhd{background:#23415F;border-radius:16px;padding:13px 14px;display:flex;align-items:flex-start;gap:10px;box-shadow:0 10px 24px rgba(20,35,50,.18);flex:0 0 auto}
+.lwht{flex:1;text-align:right}
+.lwt{color:#fff;font-size:15px;font-weight:800}
+.lwsub{color:#BFD2E4;font-size:11px;font-weight:700;margin-top:4px}
+.lwx{background:#EFF4F9;border:0;color:#41556A;width:28px;height:28px;border-radius:50%;font-size:13px;font-weight:800;cursor:pointer;flex:0 0 auto;font-family:inherit;line-height:1}
+.lwbody{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.lwc{background:#F6F9FC;border:1px solid #E4ECF4;border-radius:14px;overflow:hidden;flex:0 0 auto}
+.lwch{width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;background:none;border:0;font-family:inherit;cursor:pointer;text-align:right}
+.lwn{background:#2F9E8F;color:#fff;border-radius:999px;min-width:21px;height:21px;line-height:21px;font-size:11px;font-weight:800;text-align:center;flex:0 0 auto;padding:0 5px}
+.lwn.z{background:#E5EBF2;color:#8A97A4}
+.lwname{font-size:13px;font-weight:800;color:#22303C;flex:1}
+.lwtri{color:#2F9E8F;font-size:10px;flex:0 0 auto}
+.lwr{padding:9px 12px;background:#fff;border-top:1px solid #EEF3F8;font-size:11.5px;font-weight:700;color:#41556A;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lwr i{color:#B9C4CF;font-style:normal}
+.lwb{color:#22303C}
+.lwd{color:#A8453A;font-weight:800}
+.lwd.need{color:#A9631A}
+.lwr.lwempty{color:#A3B0BD;font-weight:700;justify-content:center}
 .obtable{width:100%;border-collapse:collapse;table-layout:fixed;margin:6px 0 10px}
 .obtable th{background:#F3F7FC;color:#54636F;font-weight:800;font-size:10.5px;text-align:right;padding:8px 4px;border-bottom:1px solid #E2EAF2}
 .obtable td{text-align:right;padding:8px 4px;font-size:11.5px;font-weight:700;color:#2B3946;line-height:1.65;border-bottom:1px solid #F0F4F8;vertical-align:top;overflow-wrap:break-word}
@@ -335,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.42';
+var APP_VERSION = '2.43';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1082,18 +1102,6 @@ var LATE_GROUPS = [
   { t: 'الكهرباء', subs: [{ k: 'foundation', t: 'التأسيس' }, { k: 'closure', t: 'التقفيل' }] },
   { t: 'بياض المحارة', subs: [{ k: 'bogs', t: 'طرطشة وبؤج' }, { k: 'mlo_ceiling', t: 'ملو الأسقف' }, { k: 'mlo_walls', t: 'ملو الحوائط' }] }
 ];
-var CALC_RULES = [
-  'أعمال الجودة — 5 أيام من بدء الأعمال يعتبر متأخر',
-  'قد المباني — 3 أيام من انتهاء الجودة (محتاج تسكين)',
-  'رفع المباني — 20 يوم من انتهاء أعمال الجودة يعتبر الدور متأخر مباني',
-  'تأسيس الكهرباء — 5 أيام من تم رفع المباني يعتبر متأخر تأسيس',
-  'الطرطشة والبؤج — 8 أيام من انتهاء التأسيس يعتبر متأخر',
-  'تقفيل الكهرباء — 5 أيام من تم الطرطشة يعتبر متأخر',
-  'ملو الأسقف — 10 أيام من تقفيل الكهرباء يعتبر متأخر بياض محارة',
-  'ملو الحوائط — 20 يوم من انتهاء تقفيل الكهرباء يعتبر الدور متأخر بياض محارة',
-  'البند اللي خالته «-» أو فاضية وعدّى مدته = محتاج تسكين (مش متأخر) — للمباني والكهرباء والطرطشة والبؤج بس',
-  'الجمعة مش بتتحسب · كل التواريخ بتتحسب (مفيش استثناء للقديم)'
-];
 function lateRowsOf(k, cls) {
   var all = lateList().filter(function (x) { return x.k === k && x.cls === cls; });
   if (!all.length) return '<div class="ln">لا يوجد</div>';
@@ -1114,58 +1122,57 @@ function groupCount(g, cls) {
   var all = lateList().filter(function (x) { return x.cls === cls; });
   return g.subs.reduce(function (a, sb) { return a + all.filter(function (x) { return x.k === sb.k; }).length; }, 0);
 }
+/* 2.43: شكل ويندو «متأخرات المشروع» زي موك 22/12 — كروت لكل بند، وطريقة الحساب اتشالت */
+var LATE_SECTIONS = [
+  { k: 'quality', t: 'أعمال الجودة', keys: ['quality'] },
+  { k: 'handover', t: 'أعمال المباني', keys: ['handover', 'qad'] },
+  { k: 'foundation', t: 'الكهرباء — التأسيس', keys: ['foundation'] },
+  { k: 'closure', t: 'الكهرباء — التقفيل', keys: ['closure'] },
+  { k: 'bogs', t: 'بياض المحارة — طرطشة وبؤج', keys: ['bogs'] },
+  { k: 'mlo_ceiling', t: 'بياض المحارة — ملو الأسقف', keys: ['mlo_ceiling'] },
+  { k: 'mlo_walls', t: 'بياض المحارة — ملو الحوائط', keys: ['mlo_walls'] }
+];
+function lwRows(keys) {
+  var all = lateList().filter(function (x) { return keys.indexOf(x.k) >= 0; });
+  if (!all.length) return '<div class="lwr lwempty">لا يوجد متأخرات</div>';
+  return all.map(function (x) {
+    var stt = x.cls === 'need'
+      ? '<span class="lwd need">مطلوب تسكين</span>'
+      : '<span class="lwd">متأخر ' + dayWord(x.days) + '</span>';
+    return '<div class="lwr"><span class="lwb">عمارة ' + esc(x.b) + '</span><i>·</i>' +
+      '<span>الدور ' + esc(x.f) + '</span><i>·</i>' + stt + '</div>';
+  }).join('');
+}
 function lateWindow() {
   var all = lateList();
   var nLate = all.filter(function (x) { return x.cls === 'late'; }).length;
   var nNeed = all.filter(function (x) { return x.cls === 'need'; }).length;
-  var html = '<div class="obwin" onclick="lateBg(event)"><div class="obsheet" onclick="event.stopPropagation()">' +
-    '<div class="obhd"><span class="t">متأخرات المشروع</span><button class="x" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
-    '<div class="obsub">البنود المتأخرة بالمشروع محتاجين نتابعها · ' + whenText(sheet.at) + '</div>';
-  html += '<div class="lsect"><span>متأخر</span><span class="n">' + nLate + '</span></div>';
-  html += renderGroups('late');
-  html += '<div class="lsect need"><span>محتاج تسكين</span><span class="n">' + nNeed + '</span></div>';
-  html += renderGroups('need');
-  html += '<div class="lcalc"><button class="h" onclick="toggleCalc()"><span>طريقة الحساب</span><span class="cs">' + (st.calc ? '▴' : '▾') + '</span></button>';
-  if (st.calc) {
-    html += '<div class="b">' + CALC_RULES.map(function (r) { return '<div class="li">' + r + '</div>'; }).join('') + '</div>';
-  }
+  var seen = {};
+  all.forEach(function (x) { seen[x.b] = 1; });
+  var nB = Object.keys(seen).length;
+  var sub = nLate + ' بند متأخر · ' + nB + ' عمارة' + (nNeed ? ' · ' + nNeed + ' محتاج تسكين' : '');
+  var html = '<div class="obwin lwo" onclick="lateBg(event)"><div class="lwsh" onclick="event.stopPropagation()">' +
+    '<div class="lwhd"><div class="lwht"><div class="lwt">متأخرات المشروع</div><div class="lwsub">' + sub + '</div></div>' +
+    '<button class="lwx" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
+    '<div class="lwbody">';
+  LATE_SECTIONS.forEach(function (sec) {
+    var rows = all.filter(function (x) { return sec.keys.indexOf(x.k) >= 0; });
+    var open = !st.lw || st.lw[sec.k] !== false;
+    html += '<div class="lwc"><button class="lwch" onclick="toggleLW(\'' + sec.k + '\')">' +
+      '<span class="lwn' + (rows.length ? '' : ' z') + '">' + rows.length + '</span>' +
+      '<span class="lwname">' + sec.t + '</span><span class="lwtri">' + (open ? '▴' : '▾') + '</span></button>';
+    if (open) html += lwRows(sec.keys);
+    html += '</div>';
+  });
   html += '</div></div></div>';
   return html;
 }
-function renderGroups(cls) {
-  var html = '';
-  LATE_GROUPS.forEach(function (g, gi) {
-    var key = cls + '-' + gi;
-    var open = !st.lg || st.lg[key] !== false;
-    var n = groupCount(g, cls);
-    if (!n && cls === 'need') return;
-    html += '<div class="lg"><button class="lgh" onclick="toggleLG(\'' + key + '\')"><span>' + g.t + '</span>' +
-      '<span class="n">' + n + '</span><span class="cs">' + (open ? '▴' : '▾') + '</span></button>';
-    if (open) {
-      g.subs.forEach(function (sb, si) {
-        var single = g.subs.length === 1 && sb.t === g.t;
-        if (single) {
-          html += lateRowsOf(sb.k, cls);
-        } else {
-          var sk = cls + '-' + gi + '-' + si;
-          var sopen = !st.ls || st.ls[sk] !== false;
-          var sn = lateList().filter(function (x) { return x.k === sb.k && x.cls === cls; }).length;
-          html += '<button class="lsh" onclick="toggleLS(\'' + sk + '\')"><span>' + sb.t + '</span>' +
-            '<span class="n' + (sn ? '' : ' z') + '">' + sn + '</span><span class="cs">' + (sopen ? '▴' : '▾') + '</span></button>';
-          if (sopen) html += lateRowsOf(sb.k, cls);
-        }
-      });
-    }
-    html += '</div>';
-  });
-  return html;
-}
-function openLate() { st.late = true; st.lg = {}; st.ls = {}; render(); }
+function openLate() { st.late = true; st.lg = {}; st.ls = {}; st.lw = {}; render(); }
 function closeLate() { st.late = false; render(); }
 function lateBg(e) { if (e && e.target === e.currentTarget) closeLate(); }
 function toggleLG(i) { if (!st.lg) st.lg = {}; st.lg[i] = st.lg[i] === false ? true : false; render(); }
+function toggleLW(k) { if (!st.lw) st.lw = {}; st.lw[k] = st.lw[k] === false ? true : false; render(); }
 function toggleLS(k) { if (!st.ls) st.ls = {}; st.ls[k] = st.ls[k] === false ? true : false; render(); }
-function toggleCalc() { st.calc = !st.calc; render(); }
 
 function openTable() {
   st.screen = 'table';
