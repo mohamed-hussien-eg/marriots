@@ -372,7 +372,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.10';
+var APP_VERSION = '3.20';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1222,7 +1222,22 @@ function lateWindow() {
   return html;
 }
 function openLate() { st.late = true; st.lg = {}; st.ls = {}; st.lw = {}; render(); }
-function closeLate() { st.late = false; render(); }
+/* 3.20: ضغطة رجوع واحدة من الويندو = الرئيسية على طول، مهما كان الويندو مفتوح من فين */
+function goHome() {
+  st.screen = 'buildings';
+  st.b = null;
+  st.f = null;
+  st.q = '';
+  st.focus = null;
+  st.filter = null;
+  st.backQ = '';
+  st.prevScreen = null;
+  st.late = false;
+  st.obst = false;
+  render();
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+function closeLate() { goHome(); }
 function lateBg(e) { if (e && e.target === e.currentTarget) closeLate(); }
 function toggleLG(i) { if (!st.lg) st.lg = {}; st.lg[i] = st.lg[i] === false ? true : false; render(); }
 function toggleLW(k) { if (!st.lw) st.lw = {}; st.lw[k] = st.lw[k] === false ? true : false; render(); }
@@ -1396,6 +1411,14 @@ function initHist() {
     histDepth++;
   } catch (e) {}
   window.addEventListener('popstate', function (e) {
+    /* 3.20: باك الموبايل من جوه أي ويندو = الرئيسية على طول */
+    if (st.late || st.obst) {
+      st.late = false;
+      st.obst = false;
+      try { history.pushState(homeSnap(), ''); } catch (err0) {}
+      applyState(homeSnap());
+      return;
+    }
     if (e.state) {
       if (histDepth > 0) histDepth--;
       applyState(e.state);
@@ -1464,6 +1487,14 @@ function paintHeader() {
   var qx = document.getElementById('qx');
   if (qx) qx.style.display = st.q ? 'flex' : 'none';
 }
+/* 3.20: الويندوز بتترسم فوق أي شاشة (مش الرئيسية بس) */
+function paintWindows(el) {
+  if (!el) return;
+  try {
+    if (st.obst) el.insertAdjacentHTML('beforeend', obstWindow());
+    if (st.late) el.insertAdjacentHTML('beforeend', lateWindow());
+  } catch (e) {}
+}
 function paintBody() {
   var el = document.getElementById('body');
   var fab = document.getElementById('fab');
@@ -1474,9 +1505,11 @@ function paintBody() {
   }
   if (st.screen === 'assistant') {
     el.innerHTML = viewAssistant();
+    paintWindows(el);
     return;
   }
   el.innerHTML = st.q ? viewSearch() : st.screen === 'table' ? viewTable() : st.screen === 'floors' ? viewFloors() : st.screen === 'items' ? viewItems() : viewBuildings();
+  paintWindows(el);
   var f = st.focus ? document.getElementById(st.focus) : null;
   if (f && f.scrollIntoView) f.scrollIntoView({
     block: 'center'
@@ -1579,7 +1612,7 @@ function viewBuildings() {
     return '<button class="bcard" onclick="openBuilding(\'' + b + '\')">' + '<div class="btop"><div class="bnum">' + b + '</div>' + '<div class="binfo"><div class="bname">عمارة ' + b + '</div></div>' + IC.chev + '</div>' + '<div class="bstats">' + '<div class="bstat"><b>' + s.floors + '</b><span>أدوار</span></div>' + '<div class="bstat"><b>' + slabDone + '</b><span>تم خرسانة</span></div>' + '<div class="bstat"><b>' + qadDone + '</b><span>مباني</span></div>' + '<div class="bstat"><b>' + bogsDone + '</b><span>بياض محارة</span></div>' + '</div>' + '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted bfoot">خلص ' + s.done + ' بند · شغال ' + s.wip + ' · لسه ' + s.late + '</div>' + '</button>';
   }).join('');
   var t = whenText(sheet.at);
-  return '<div class="wrap">' + assistantBar() + obstRow() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + durWord(TOTAL_ROWS) + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>' + (st.obst ? obstWindow() : '') + (st.late ? lateWindow() : '');
+  return '<div class="wrap">' + assistantBar() + obstRow() + sheetBanner() + installCard() + cards + '<div class="foot">البيانات من شيت مريوطس · ' + durWord(TOTAL_ROWS) + (t ? ' · آخر تحديث ' + t : '') + ' · <span class="lnk" onclick="refreshSheet()">تحديث</span></div></div>';
 }
 function obstRow() {
   var n = OBST.length ? obstOpenCount() : 0;
@@ -1605,10 +1638,7 @@ function openObst() {
   st.obst = true;
   render();
 }
-function closeObst() {
-  st.obst = false;
-  render();
-}
+function closeObst() { goHome(); }
 function obstBg(e) {
   if (e && e.target && e.target.className === 'obwin') closeObst();
 }
