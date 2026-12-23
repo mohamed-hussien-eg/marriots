@@ -331,7 +331,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.30';
+var APP_VERSION = '2.31';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1004,7 +1004,8 @@ function lateInfo(row) {
     if (!hasOwn(out, kk)) continue;
     var it = out[kk];
     if (it && it.late && TRADE[kk] && val(kk) !== 'wip') {
-      out[kk] = { need: true, days: it.days, cell: it.cell, due: it.due };
+      /* 2.31: فاضية + عدّت المدة = متأخر ومحتاج تسكين مع بعض */
+      out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
   return out;
@@ -1015,14 +1016,8 @@ function lateList() {
     var li = lateInfo(r);
     for (var k in li) {
       if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
-      out.push({
-        b: String(r[0]),
-        f: r[1],
-        k: k,
-        days: li[k].days,
-        cell: li[k].cell || '',
-        cls: li[k].late ? 'late' : 'need'
-      });
+      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late' });
+      if (li[k].need) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'need' });
     }
   });
   out.sort(function (x, y) {
@@ -1081,7 +1076,7 @@ var CALC_RULES = [
   'أعمال الجودة — 5 أيام من بدء الأعمال يعتبر متأخر',
   'قد المباني — 3 أيام من انتهاء الجودة (محتاج تسكين)',
   'رفع المباني — 20 يوم من انتهاء أعمال الجودة يعتبر الدور متأخر مباني',
-  'تأسيس الكهرباء — 5 أيام من تم رفع المباني يعتبر متأخر تأسيس',
+  'تأسيس الكهرباء — من أول يوم بعد تم رفع المباني يظهر «مطلوب تسكين»؛ ولو عدّت 5 أيام والخلية فاضية يتحسب «متأخر» و«محتاج تسكين» مع بعض',
   'الطرطشة والبؤج — 8 أيام من انتهاء التأسيس يعتبر متأخر',
   'تقفيل الكهرباء — 5 أيام من تم الطرطشة يعتبر متأخر',
   'ملو الأسقف — 10 أيام من تقفيل الكهرباء يعتبر متأخر بياض محارة',
