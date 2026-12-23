@@ -255,6 +255,23 @@ svg{width:100%;height:100%;display:block}
 .plho .b{font-weight:800;font-size:13.5px;color:var(--ink)}
 .plho .f{font-size:11.5px;color:#8A7A5B;margin-top:3px;line-height:1.55}
 .pltg{background:#FFF1D6;color:#8A5A12;font-size:11px;font-weight:800;border-radius:9px;padding:4px 8px;white-space:nowrap}
+/* ===== 3.10: زرار رجوع في الويندوز + توحيد فونت التقارير على فونت تقرير البياض ===== */
+.lwx,.obhd .x{display:flex;align-items:center;justify-content:center;padding:7px}
+.lwx svg,.obhd .x svg{width:15px;height:15px;stroke-width:2.4}
+.msg.repmsg{max-width:100%;width:100%;background:#fff;border:1px solid #E1EAF3;border-radius:18px;padding:12px 13px;box-shadow:var(--sh);white-space:normal;font-size:13px;line-height:1.75}
+.msg.repmsg .ln{font-size:13px;font-weight:700;color:#33475B;line-height:1.75;padding:0;border-top:0}
+.msg.repmsg .ln.t1{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:8px;line-height:1.45}
+.msg.repmsg .ln.lh{font-size:13.5px;font-weight:800;color:var(--ink);margin-top:9px}
+.msg.repmsg .ln.tot{font-size:13.5px;font-weight:800;color:#1E3A57;margin-top:9px;padding-top:7px;border-top:1px solid #F0F4F8}
+.msg.repmsg .ln.spc{height:7px;line-height:7px;font-size:1px}
+.lwtri{display:flex;align-items:center;justify-content:center}
+.lwtri svg{width:13px;height:13px;stroke-width:2.6}
+.iic{display:inline-flex;align-items:center;vertical-align:-3px;width:15px;height:15px;color:inherit}
+.iic svg{width:15px;height:15px}
+.lwr{font-size:13px;font-weight:700}
+.lwd{font-size:11.5px;font-weight:800}
+.obtable td{font-size:13px;font-weight:700;color:#33475B}
+.obtable th{font-size:12px;font-weight:800;color:#3C5771}
 /* ===== بوابة الدخول ===== */
 body.gated #app,body.gated #fab{display:none!important}
 #gate{position:fixed;inset:0;z-index:900;background:#F4F7FB;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -355,7 +372,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3';
+var APP_VERSION = '3.10';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1189,15 +1206,15 @@ function lateWindow() {
   var nB = Object.keys(seen).length;
   var sub = nLate + ' بند متأخر · ' + nB + ' عمارة' + (nNeed ? ' · ' + nNeed + ' محتاج تسكين' : '');
   var html = '<div class="obwin lwo" onclick="lateBg(event)"><div class="lwsh" onclick="event.stopPropagation()">' +
-    '<div class="lwhd"><div class="lwht"><div class="lwt">متأخرات المشروع</div><div class="lwsub">' + sub + '</div></div>' +
-    '<button class="lwx" onclick="closeLate()" aria-label="إغلاق">✕</button></div>' +
+    '<div class="lwhd"><div class="lwht"><div class="lwt">بنود متأخرة بالمشروع</div><div class="lwsub">' + sub + '</div></div>' +
+    '<button class="lwx" onclick="closeLate()" aria-label="رجوع">' + IC.back + '</button></div>' +
     '<div class="lwbody">';
   LATE_SECTIONS.forEach(function (sec) {
     var rows = all.filter(function (x) { return sec.keys.indexOf(x.k) >= 0; });
     var open = !st.lw || st.lw[sec.k] !== false;
     html += '<div class="lwc"><button class="lwch" onclick="toggleLW(\'' + sec.k + '\')">' +
       '<span class="lwn' + (rows.length ? '' : ' z') + '">' + rows.length + '</span>' +
-      '<span class="lwname">' + sec.t + '</span><span class="lwtri">' + (open ? '▴' : '▾') + '</span></button>';
+      '<span class="lwname">' + sec.t + '</span><span class="lwtri">' + (open ? IC.next : IC.prev) + '</span></button>';
     if (open) html += lwRows(sec.keys);
     html += '</div>';
   });
@@ -1502,9 +1519,9 @@ function isIOS() {
 }
 function installStepsHTML() {
   if (isIOS()) {
-    return 'في سفاري: دوس على زرار المشاركة <b>⬆︎</b> اللي تحت، وبعدين اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.';
+    return 'في سفاري: دوس على زرار المشاركة <b class="iic">' + IC.share + '</b> اللي تحت، وبعدين اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.';
   }
-  return 'من قائمة المتصفح <b>⋮</b> اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.';
+  return 'من قائمة المتصفح <b class="iic">' + IC.dots + '</b> اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.';
 }
 function installCard() {
   if (INST.done || isStandalone()) return '';
@@ -1566,7 +1583,7 @@ function viewBuildings() {
 }
 function obstRow() {
   var n = OBST.length ? obstOpenCount() : 0;
-  var lateBtn = '<button class="dc late" onclick="openLate()"><span class="dt">متأخرات المشروع</span><span class="ds">البنود المتأخرة بالمشروع محتاجين نتابعها</span><span class="dcv">' + IC.chev + '</span></button>';
+  var lateBtn = '<button class="dc late" onclick="openLate()"><span class="dt">بنود متأخرة بالمشروع</span><span class="ds">البنود المتأخرة بالمشروع محتاجين نتابعها</span><span class="dcv">' + IC.chev + '</span></button>';
   var obBtn = '<button class="dc" onclick="openObst()"><span class="dt">معوقات المشروع</span><span class="ds">العوائق المسجلة على الأدوار</span><span class="dcv">' + IC.chev + '</span></button>';
   return '<div class="duo">' + lateBtn + obBtn + '</div>';
 }
@@ -1582,7 +1599,7 @@ function obstWindow() {
     return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(lbl) + '</span></td>' + '</tr>';
   }).join('');
   if (!rows) rows = '<tr><td colspan="4" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="رجوع">' + IC.back + '</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
@@ -1842,7 +1859,9 @@ var IC = {
   floor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>',
   item: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>',
-  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-4 3v-4.2A6.5 6.5 0 0 1 12.5 5 6.5 6.5 0 0 1 20 11.5z"/><path d="M9.5 11.5h.01M12.5 11.5h.01M15.5 11.5h.01"/></svg>'
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-4 3v-4.2A6.5 6.5 0 0 1 12.5 5 6.5 6.5 0 0 1 20 11.5z"/><path d="M9.5 11.5h.01M12.5 11.5h.01M15.5 11.5h.01"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>'
 };
 
 /* ====================== بانر الأخطاء ====================== */
@@ -2740,7 +2759,7 @@ function elecReport() {
 /* 2.45: تقرير المتأخرات كامل — نفس تقسيم ويندو المتأخرات */
 function lateReport() {
   var all = lateList();
-  var lines = ['متأخرات المشروع — نفس ويندو المتأخرات'];
+  var lines = ['بنود متأخرة بالمشروع — نفس ويندو المتأخرات'];
   LATE_SECTIONS.forEach(function (sec) {
     var rows = all.filter(function (x) { return sec.keys.indexOf(x.k) >= 0; });
     lines.push('');
@@ -3409,6 +3428,10 @@ function msgHtml(m) {
   if (m.who === 'me') return '<div class="msg me">' + esc(m.text) + '</div>';
   var html = [],
     inWin = false;
+  /* 3.10: أي رسالة تقرير (٣ سطور أو أكتر) بتاخد فونت تقرير البياض بالظبط */
+  var _isRep = !m.html && m.lines && m.lines.length >= 3;
+  var _seen = false,
+    _prevBlank = false;
   (m.lines || []).forEach(function (l) {
     if (l === ELC_OPEN) {
       if (!inWin) {
@@ -3434,14 +3457,23 @@ function msgHtml(m) {
       }
       return;
     }
-    html.push('<div class="ln' + (l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 || l.indexOf('بعدد إجمالي') === 0 ? ' tot' : '') + '">' + esc(l) + '</div>');
+    var _tot = l.indexOf('الإجمالي') === 0 || l.indexOf('إجمالي') === 0 || l.indexOf('بعدد إجمالي') === 0;
+    var _lcls = 'ln' + (_tot ? ' tot' : '');
+    if (_isRep) {
+      if (!_seen) _lcls += _tot ? '' : ' t1';
+      else if (!_tot && (_prevBlank || l.indexOf('عمارة ') === 0)) _lcls += ' lh';
+      if (l === '') _lcls += ' spc';
+    }
+    html.push('<div class="' + _lcls + '">' + esc(l) + '</div>');
+    _prevBlank = l === '';
+    if (l !== '') _seen = true;
   });
   if (inWin) html.push('</div>');
   var body = html.join('');
   var chips = m.chips && m.chips.length ? '<div class="chips">' + m.chips.map(function (c) {
     return '<button class="cchip" onclick="askChip(this)" data-q="' + esc(c.q || '') + '"' + ' data-b="' + esc(c.open ? c.open.b : '') + '" data-k="' + esc(c.open && c.open.k ? c.open.k : '') + '">' + esc(c.t) + '</button>';
   }).join('') + '</div>' : '';
-  var _cls = 'msg bot' + (m.html ? ' plrep' : '');
+  var _cls = 'msg bot' + (m.html ? ' plrep' : '') + (_isRep ? ' repmsg' : '');
   var _title = m.title ? '<div class="rptitle">' + esc(m.title) + '</div>' : '';
   return '<div class="' + _cls + '">' + _title + (m.html || '') + body + chips + '</div>';
 }
