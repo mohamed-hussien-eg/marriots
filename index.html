@@ -339,7 +339,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.39';
+var APP_VERSION = '2.40';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -2726,11 +2726,11 @@ function elecPhase(row, sec) {
   return li.late ? { cls: 'lateNeed', days: li.days } : { cls: 'need', days: 0 };
 }
 function elecPushGroup(lines, title, items) {
-  lines.push(title + ' — ' + durWord(items.length));
   if (!items.length) {
-    lines.push('مفيش.');
+    lines.push(title + ' — مفيش');
     return;
   }
+  lines.push(title + ' — ' + durWord(items.length));
   items.forEach(function (x) {
     lines.push('عمارة ' + x.b + ' · ' + floorLabel(x.f) + (x.days ? ' · عدّى ' + x.days + ' يوم' : ''));
   });
@@ -2762,7 +2762,7 @@ function elecReport() {
     lines.push(ELC_CLOSE);
   });
   lines.push('');
-  lines.push('الإجمالي — جاري ' + tWip + ' · متأخر ' + tLate + ' · مطلوب تسكين ' + tNeed + ' · متأخر ومحتاج تسكين ' + tLateNeed);
+  lines.push('الإجمالي — جاري ' + tWip + ' · متأخر ' + tLate + ' · مطلوب تسكين ' + tNeed + ' · متأخر (مطلوب تسكين) ' + tLateNeed);
   return lines;
 }
 
