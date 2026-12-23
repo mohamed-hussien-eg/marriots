@@ -355,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.43';
+var APP_VERSION = '2.44';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1023,15 +1023,23 @@ function lateInfo(row) {
   check('closure', anchor('bogs', 'done'), LATE.closure, val('closure') !== 'done' && val('bogs') === 'done');
   check('mlo_ceiling', anchor('closure', 'done'), LATE.mlo_ceiling, val('mlo_ceiling') !== 'done' && val('closure') === 'done');
   check('mlo_walls', anchor('closure', 'done'), LATE.mlo_walls, val('mlo_walls') !== 'done' && val('closure') === 'done');
-  /* 2.30: المباني والكهرباء والطرطشة — الخلية الفاضية/الشرطة = محتاج تسكين مش متأخر */
+  /* 2.44: المباني والكهرباء والطرطشة — خلية فاضية (أو «-») بعد ما البوابة «تم» = «مطلوب تسكين»؛
+     ولو عدّت المدة كمان = «متأخر N يوم (مطلوب تسكين)». خلية «جاري» = عدّ الأيام بس. */
   var TRADE = { qad: 1, handover: 1, foundation: 1, bogs: 1, closure: 1 };
   for (var kk in out) {
     if (!hasOwn(out, kk)) continue;
     var it = out[kk];
     if (it && it.late && TRADE[kk] && val(kk) !== 'wip') {
-      out[kk] = { need: true, days: it.days, cell: it.cell, due: it.due };
+      out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
+  [['foundation', 'handover'], ['bogs', 'foundation'], ['closure', 'bogs'], ['handover', 'qad']].forEach(function (p) {
+    var kk2 = p[0], gate = p[1];
+    if (out[kk2]) return;
+    if (val(kk2) === 'done' || val(kk2) === 'wip' || val(gate) !== 'done') return;
+    var gd = DATES[dateKey(b, f, gate)] || {};
+    out[kk2] = { need: true, days: 0, cell: codeFor(kk2, gd.cell || '') };
+  });
   return out;
 }
 function lateList() {
@@ -1040,14 +1048,9 @@ function lateList() {
     var li = lateInfo(r);
     for (var k in li) {
       if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
-      out.push({
-        b: String(r[0]),
-        f: r[1],
-        k: k,
-        days: li[k].days,
-        cell: li[k].cell || '',
-        cls: li[k].late ? 'late' : 'need'
-      });
+      /* 2.44: «متأخر N يوم (مطلوب تسكين)» سطر واحد */
+      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late', need: !!li[k].need });
+      else out.push({ b: String(r[0]), f: r[1], k: k, days: 0, cell: li[k].cell || '', cls: 'need', need: true });
     }
   });
   out.sort(function (x, y) {
@@ -1138,6 +1141,8 @@ function lwRows(keys) {
   return all.map(function (x) {
     var stt = x.cls === 'need'
       ? '<span class="lwd need">مطلوب تسكين</span>'
+      : x.need
+      ? '<span class="lwd">متأخر ' + dayWord(x.days) + ' (مطلوب تسكين)</span>'
       : '<span class="lwd">متأخر ' + dayWord(x.days) + '</span>';
     return '<div class="lwr"><span class="lwb">عمارة ' + esc(x.b) + '</span><i>·</i>' +
       '<span>الدور ' + esc(x.f) + '</span><i>·</i>' + stt + '</div>';
