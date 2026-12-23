@@ -355,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.45';
+var APP_VERSION = '2.46';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1381,7 +1381,7 @@ function dots(row) {
 }
 function headerTitle() {
   if (st.screen === 'assistant') return {
-    t: 'المساعد الشخصي',
+    t: 'تقرير سريع للمشروع',
     s: 'بيجاوب من شيت مريوطس'
   };
   if (st.screen === 'floors' && st.filter) return {
@@ -1517,7 +1517,7 @@ function viewNoData() {
   return '<div class="wrap">' + '<div class="nobox">' + (bad ? 'مش قادر أوصل لشيت مريوطس.<br><span class="tiny">اتأكد من اتصال النت وجرب تاني.</span>' : 'بيجيب بيانات الشيت…') + '</div>' + (bad ? '<button class="retry" onclick="refreshSheet()">جرب تاني</button>' : '') + '</div>';
 }
 function assistantBar() {
-  return '<button class="asstbar" onclick="openAssistant()">' + '<span class="asstic">' + IC.chat + '</span>' + '<span class="astx"><b>المساعد الشخصي</b><i>اسأل عن أي بند أو عمارة أو تاريخ</i></span>' + IC.chev + '</button>';
+  return '<button class="asstbar" onclick="openAssistant()">' + '<span class="asstic">' + IC.chat + '</span>' + '<span class="astx"><b>تقرير سريع للمشروع</b><i>اسأل عن أي بند أو عمارة أو تاريخ</i></span>' + IC.chev + '</button>';
 }
 function viewBuildings() {
   var cards = BUILDINGS.map(function (b) {
@@ -3355,12 +3355,6 @@ function chatSeed() {
   chat = [{
     who: 'bot',
     lines: ['أهلاً. اسألني عن أي بند في أي عمارة، وأقولك تم في أنهي أدوار ولسه أنهي أدوار.', 'وتقدر تسألني «تقرير خرسانة المشروع» أو «تقرير بياض المحارة»، وبعدها «التفصيل».'],
-    chips: []
-  }, {
-    /* 2.45: قسم «تقارير سريعة للمشروع» — تقارير جاهزة بضغطة */
-    who: 'bot',
-    title: 'تقارير سريعة للمشروع',
-    lines: ['اختار تقرير جاهز:'],
     chips: [{
       t: 'متأخرات المشروع',
       q: 'تقرير المتأخرات'
@@ -3424,7 +3418,7 @@ function msgHtml(m) {
 }
 function viewAssistant() {
   if (!chat.length) chatSeed();
-  return '<div class="wrap chatwrap">' + chat.map(msgHtml).join('') + '<div class="chatnote">المساعد بيقرا من شيت مريوطس، والبيانات بتتحدث كل مرة التطبيق يتفتح.</div>' + '</div>' + '<div class="cbar">' + '<input id="cq" type="text" autocomplete="off" placeholder="اكتب سؤالك… مثال: المحارة في 156" onkeydown="chatEnter(event)">' + '<button class="csend" onclick="sendChat()" aria-label="ابعت">' + IC.send + '</button>' + '</div>';
+  return '<div class="wrap chatwrap">' + chat.map(msgHtml).join('') + '<div class="chatnote">التقرير السريع بيقرا من شيت مريوطس، والبيانات بتتحدث كل مرة التطبيق يتفتح.</div>' + '</div>' + '<div class="cbar">' + '<input id="cq" type="text" autocomplete="off" placeholder="اكتب سؤالك… مثال: المحارة في 156" onkeydown="chatEnter(event)">' + '<button class="csend" onclick="sendChat()" aria-label="ابعت">' + IC.send + '</button>' + '</div>';
 }
 function scrollChat() {
   try {
