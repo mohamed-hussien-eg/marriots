@@ -193,6 +193,7 @@ svg{width:100%;height:100%;display:block}
 .obtable td.od{width:62px;font-size:9.5px;color:#4E5F6E;white-space:nowrap}
 .opill{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;white-space:nowrap;background:#E8F5EE;color:#2E7D5B}
 .opill.open{background:#FBE7E3;color:#B0442C}
+.opill.wip{background:#FFF4E2;color:#A9631A}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cchip{background:#EFF4F9;border:1px solid #D3DFEC;color:#23415F;border-radius:12px;padding:6px 11px;font-size:12.5px;font-weight:800}
 .chatnote{text-align:center;font-size:11.5px;color:#94A5B6;padding:6px 10px 10px}
@@ -331,7 +332,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.31';
+var APP_VERSION = '2.32';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -571,35 +572,36 @@ function parseSheet(obj) {
 }
 /* جدول «معوقات المشروع» اللي فوق صفوف الأدوار في نفس التاب — قراءة بس */
 function parseObstacles(rows, hi) {
-  var hIdx = -1,
-    i, j;
-  for (i = 0; i < hi; i++) {
+  /* 2.32: بلوك المعوقات بقى جنب الجدول وممكن يكون هيدره في نفس صف هيدر الجدول */
+  var hIdx = -1, i, j;
+  for (i = 0; i <= hi; i++) {
     var cs0 = rows[i].c || [];
+    var hasItem = false, hasState = false;
     for (j = 0; j < cs0.length; j++) {
-      if (cellVal(cs0[j]) === 'البند') {
-        hIdx = i;
-        break;
-      }
+      var v0 = cellVal(cs0[j]);
+      if (v0 === 'البند') hasItem = true;
+      if (v0 === 'الحالة') hasState = true;
     }
-    if (hIdx >= 0) break;
+    if (hasItem && hasState) { hIdx = i; break; }
   }
   if (hIdx < 0) return [];
   var h = rows[hIdx].c || [];
-  var mi = -1,
-    mt = -1,
-    ms = -1,
-    md = -1;
+  var mi = -1, mt = -1, ms = -1, md = -1;
   for (j = 0; j < h.length; j++) {
     var v = cellVal(h[j]);
-    if (v === 'البند') mi = j;else if (v === 'النوع') mt = j;else if (v === 'الحالة') ms = j;else if (v.indexOf('تاريخ') === 0) md = j;
+    if (v === 'البند') mi = j;
+    else if (v === 'النوع') mt = j;
+    else if (v === 'الحالة') ms = j;
+    else if (v.indexOf('تاريخ') === 0) md = j;
   }
   var out = [];
-  for (i = hIdx + 1; i < hi; i++) {
+  for (i = hIdx + 1; i < rows.length; i++) {
     var cs = rows[i].c || [];
     var item = mi >= 0 ? cellVal(cs[mi]) : '';
     if (!item) continue;
+    if (item === 'البند') continue;
     out.push({
-      n: cellVal(cs[0]),
+      n: mi > 0 ? cellVal(cs[mi - 1]) : cellVal(cs[0]),
       item: item,
       type: mt >= 0 ? cellVal(cs[mt]) : '',
       status: ms >= 0 ? cellVal(cs[ms]) : '',
@@ -1518,12 +1520,13 @@ function obstRow() {
 }
 function obstWindow() {
   var open = OBST.filter(function (o) { return !obstResolved(o); });
-  var rows = open.map(function (o, i) {
-    var cls = 'opill open';
+  var rows = OBST.map(function (o, i) {
+    var st = String(o.status || '');
+    var cls = st.indexOf('تم حل') > -1 || st.indexOf('اتحل') > -1 || st.indexOf('انحل') > -1 ? 'opill' : st.indexOf('جاري') > -1 ? 'opill wip' : 'opill open';
     return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(o.status) + '</span></td>' + '<td class="od">' + esc(o.date) + '</td>' + '</tr>';
   }).join('');
   if (!rows) rows = '<tr><td colspan="5" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات قائمة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:56px"><col style="width:58px"><col style="width:62px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="إغلاق">✕</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:56px"><col style="width:58px"><col style="width:62px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>التاريخ</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
