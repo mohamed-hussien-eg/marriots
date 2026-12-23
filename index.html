@@ -355,7 +355,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '2.47';
+var APP_VERSION = '2.48';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1381,7 +1381,7 @@ function dots(row) {
 }
 function headerTitle() {
   if (st.screen === 'assistant') return {
-    t: 'تقرير سريع للمشروع',
+    t: 'تقارير المشروع',
     s: 'بيجاوب من شيت مريوطس'
   };
   if (st.screen === 'floors' && st.filter) return {
@@ -1517,7 +1517,7 @@ function viewNoData() {
   return '<div class="wrap">' + '<div class="nobox">' + (bad ? 'مش قادر أوصل لشيت مريوطس.<br><span class="tiny">اتأكد من اتصال النت وجرب تاني.</span>' : 'بيجيب بيانات الشيت…') + '</div>' + (bad ? '<button class="retry" onclick="refreshSheet()">جرب تاني</button>' : '') + '</div>';
 }
 function assistantBar() {
-  return '<button class="asstbar" onclick="openAssistant()">' + '<span class="asstic">' + IC.chat + '</span>' + '<span class="astx"><b>تقرير سريع للمشروع</b><i>اسأل عن أي بند أو عمارة أو تاريخ</i></span>' + IC.chev + '</button>';
+  return '<button class="asstbar" onclick="openAssistant()">' + '<span class="asstic">' + IC.chat + '</span>' + '<span class="astx"><b>تقارير المشروع</b><i>اسأل عن أي بند أو عمارة أو تاريخ</i></span>' + IC.chev + '</button>';
 }
 function viewBuildings() {
   var cards = BUILDINGS.map(function (b) {
