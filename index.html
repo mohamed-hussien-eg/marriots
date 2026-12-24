@@ -372,7 +372,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.30';
+var APP_VERSION = '3.40';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -563,8 +563,41 @@ function headerIndex(header) {
   });
   return map;
 }
+/* 3.40: قراءة تاريخ من خلية شيت (gviz بيرجع Date(سنة,شهر-1,يوم) أو نص d/m/yyyy) */
+function sheetDateVal(c) {
+  if (!c || c.v === null || c.v === undefined) return null;
+  var s = String(c.v).trim();
+  var m = /^Date\((\d+),(\d+),(\d+)\)$/.exec(s);
+  if (m) return new Date(+m[1], +m[2], +m[3]).getTime();
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1]).getTime();
+  return null;
+}
+/* 3.40: تواريخ الشيت (M و Z) هي المصدر — بتتطبق فوق dates.json في كل تشييك */
+function applySheetDates() {
+  if (!SHEET_DATES.length) return;
+  SHEET_DATES.forEach(function (d) {
+    var key = dateKey(d.b, d.f, d.k);
+    var prev = DATES[key];
+    DATES[key] = {
+      t: d.t,
+      by: '',
+      disp: '',
+      val: null,
+      wipT: null,
+      doneT: d.t,
+      isOld: prev ? !!prev.isOld : false,
+      cell: d.cell,
+      b: String(d.b),
+      f: String(d.f),
+      k: d.k
+    };
+    if (DATES_OLDEST === null || d.t < DATES_OLDEST) DATES_OLDEST = d.t;
+  });
+}
 function parseSheet(obj) {
   var rows = obj && obj.table && obj.table.rows || [];
+  SHEET_DATES = [];
   var hi = -1;
   for (var i = 0; i < rows.length; i++) {
     var cs = rows[i].c || [];
@@ -603,6 +636,10 @@ function parseSheet(obj) {
       row.push(cellVal(cs[map[k]]));
     });
     out.push(row);
+    /* 3.40: تاريخ «تم» من عمود M (قد المباني) وعمود Z (تم أعمال الجودة) — صف الشيت = رقم الصف في المدى A1:Z */
+    var tM = sheetDateVal(cs[12]), tZ = sheetDateVal(cs[25]), srow = j + 1;
+    if (tM) SHEET_DATES.push({ b: cur, f: floor, k: 'qad', t: tM, cell: 'M' + srow });
+    if (tZ) SHEET_DATES.push({ b: cur, f: floor, k: 'quality', t: tZ, cell: 'Z' + srow });
   };
   for (var j = hi + 1; j < rows.length; j++) {
     if (_loop()) continue;
@@ -687,6 +724,7 @@ function onSheetData(obj) {
     sheet.at = Date.now();
     sheet.error = '';
     rebuildIndex();
+    applySheetDates();
     writeCache();
     render();
   } catch (e) {
@@ -706,7 +744,7 @@ function fetchSheet() {
       onSheetData(obj);
     };
     var sc = document.createElement('script');
-    sc.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(SHEET_TAB) + '&headers=0&_=' + Date.now();
+    sc.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(SHEET_TAB) + '&headers=0&range=A1:Z1000&_=' + Date.now();
     sc.onerror = function () {
       sheetFailed('مش قادر أوصل للشيت');
     };
@@ -760,6 +798,9 @@ function whenText(ts) {
    لو الملف مش موجود، التطبيق بيشتغل عادي من غير أي سطر تواريخ.
    ==================================================================== */
 var DATES = {};
+/* 3.40: تواريخ «تم» اللي بتيجي من أعمدة الشيت نفسها — M (قد المباني) و Z (تم أعمال الجودة).
+   بتتقرا مع كل تشييك للشيت وبتغلب أي تاريخ قديم في dates.json. */
+var SHEET_DATES = [];
 var DATES_AT = null;
 var DATES_OLDEST = null;
 function hasOwn(o, k) {
@@ -878,6 +919,7 @@ function loadDates() {
         return;
       }
       ingestDates(d);
+      applySheetDates();
       if (typeof st !== 'undefined' && st && st.screen === 'assistant') render();
     };
     x.send();
@@ -1060,7 +1102,7 @@ function lateInfo(row) {
     };
   }
   check('quality', anchor('quality', 'wip'), DUR.quality, val('quality') === 'wip');
-  if (val('qad') === 'empty' && val('quality') === 'done') {
+  if (val('qad') !== 'done' && val('quality') === 'done') {
     var qd = anchor('quality', 'done');
     if (qd && !qd.old && WORK.between(qd.t, today0()) >= DUR.qad) out.qad = {
       need: true
