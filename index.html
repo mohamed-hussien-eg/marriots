@@ -360,6 +360,16 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 .ltrow .ltw{font-weight:800;color:#22303C}
 .ltrow .lti{color:#7D8B99;font-size:10.5px}
 .ltrow .ltd{margin-right:auto;background:#FBE6E2;color:#A8453A;border-radius:7px;padding:2px 7px;font-weight:800;font-size:9.5px;white-space:nowrap}
+/* ===== 3.60: تقرير الكهرباء بنفس شكل ويندو «بنود متأخرة بالمشروع» ===== */
+.elr{display:flex;flex-direction:column;gap:10px}
+.elrhd{background:#23415F;border-radius:16px;padding:13px 14px;box-shadow:0 10px 24px rgba(20,35,50,.18)}
+.elrt{color:#fff;font-size:15px;font-weight:800;text-align:right}
+.elrs{color:#BFD2E4;font-size:11px;font-weight:700;margin-top:4px;text-align:right}
+.elch{display:flex;align-items:center;gap:8px;padding:11px 12px;background:none;text-align:right}
+.elrtot{background:#fff;border:1px solid #E4ECF4;border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+.elrtot .r{font-size:12px;font-weight:800;color:#1E3A57}
+.elrtot .sum{border-top:1px solid #EEF3F8;padding-top:7px;font-size:13.5px;font-weight:800;color:#23415F}
+.lwd.wip{color:#C9821F}
 </style>
 </head>
 <body>
@@ -372,7 +382,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.50';
+var APP_VERSION = '3.60';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -2865,6 +2875,79 @@ function elecReport() {
   lines.push('الإجمالي: ' + durWord(tL + tN) + ' — متأخر ' + tL + ' · مطلوب تسكين ' + tN);
   return lines;
 }
+/* 3.60: تقرير الكهرباء — بنفس شكل ويندو «بنود متأخرة بالمشروع»:
+   أقسام بعدّاد (التأسيس / التقفيل)، سطر لكل دور، والحالة بلون
+   (أحمر = متأخر · برتقالي = مطلوب تسكين · برتقالي فاتح = جاري).
+   الحساب من نفس lateList() بتاع الويندو، وزيادة عليه الأدوار «الجاري» من خلية الكهرباء نفسها
+   (زي تقرير الكهرباء الأصلي: الخلية جاري = الدور شغال عليه). الويندو نفسها ما اتلمستش. */
+function elecRowHTML(x) {
+  var stt;
+  if (x.cls === 'need') stt = '<span class="lwd need">مطلوب تسكين</span>';
+  else if (x.cls === 'wip') stt = '<span class="lwd wip">جاري</span>';
+  else {
+    stt = '<span class="lwd">متأخر ' + dayWord(x.days) + '</span>';
+    if (x.wip) stt += '<i>·</i><span class="lwd wip">جاري</span>';
+  }
+  return '<div class="lwr"><span class="lwb">عمارة ' + esc(x.b) + '</span><i>·</i>' +
+    '<span>' + esc(floorLabel(x.f)) + '</span><i>·</i>' + stt + '</div>';
+}
+/* أدوار القسم: المتأخر/المطلوب من lateList، وبعدهم الأدوار اللي خليتها «جاري» في الشيت */
+function elecRowsFor(key) {
+  var out = [], seen = {};
+  lateList().filter(function (x) { return x.k === key; }).forEach(function (x) {
+    seen[x.b + '|' + x.f] = 1;
+    var r = rowOf(x.b, x.f);
+    out.push({ b: x.b, f: x.f, cls: x.cls, days: x.days, wip: r ? statusOf(itemValue(r, key)) === 'wip' : false });
+  });
+  DATA.forEach(function (r) {
+    if (statusOf(itemValue(r, key)) !== 'wip') return;
+    var kk = String(r[0]) + '|' + r[1];
+    if (seen[kk]) return;
+    seen[kk] = 1;
+    out.push({ b: String(r[0]), f: r[1], cls: 'wip', days: 0, wip: true });
+  });
+  return out;
+}
+function elecReportHTML() {
+  var secs = [['foundation', 'التأسيس'], ['closure', 'التقفيل']].map(function (p) {
+    return { t: p[1], rows: elecRowsFor(p[0]) };
+  });
+  var nRows = 0, nLate = 0, nNeed = 0, seenB = {};
+  secs.forEach(function (s) {
+    s.rows.forEach(function (x) {
+      nRows++; seenB[x.b] = 1;
+      if (x.cls === 'late') nLate++;
+      else if (x.cls === 'need') nNeed++;
+    });
+  });
+  var nB = Object.keys(seenB).length;
+  var sub = nRows + ' أدوار مفتوحة · ' + nB + ' عمارة · متأخر ' + nLate + ' · مطلوب تسكين ' + nNeed;
+  var h = '<div class="elr"><div class="elrhd"><div class="elrt">تقرير الكهرباء</div><div class="elrs">' + sub + '</div></div>';
+  var tR = 0, tL = 0, tN = 0, tW = 0, tots = '';
+  secs.forEach(function (s) {
+    var sL = s.rows.filter(function (x) { return x.cls === 'late'; }).length;
+    var sN = s.rows.filter(function (x) { return x.cls === 'need'; }).length;
+    var sW = s.rows.filter(function (x) { return x.wip; }).length;
+    tR += s.rows.length; tL += sL; tN += sN; tW += sW;
+    h += '<div class="lwc"><div class="elch"><span class="lwn' + (s.rows.length ? '' : ' z') + '">' + s.rows.length + '</span>' +
+      '<span class="lwname">الكهرباء — ' + s.t + '</span></div>' +
+      (s.rows.length ? s.rows.map(elecRowHTML).join('') : '<div class="lwr lwempty">لا يوجد</div>') +
+      '</div>';
+    var parts = [];
+    if (sW) parts.push('جاري ' + sW);
+    if (sL) parts.push('متأخر ' + sL);
+    if (sN) parts.push('مطلوب تسكين ' + sN);
+    tots += '<div class="r">إجمالي ' + s.t + ': ' + durWord(s.rows.length) + (parts.length ? ' — ' + parts.join(' · ') : '') + '</div>';
+  });
+  var all = [];
+  if (tW) all.push('جاري ' + tW);
+  if (tL) all.push('متأخر ' + tL);
+  if (tN) all.push('مطلوب تسكين ' + tN);
+  h += '<div class="elrtot">' + tots +
+    '<div class="sum">الإجمالي: ' + durWord(tR) + ' — فيهم ' + all.join(' · ') + '</div></div>';
+  h += '</div>';
+  return h;
+}
 /* 2.45: تقرير المتأخرات كامل — نفس تقسيم ويندو المتأخرات */
 function lateReport() {
   var all = lateList();
@@ -3110,7 +3193,8 @@ function answer(raw) {
   var elecF = detectFloor(rawq);
   if (elecAsk && !elecB && !elecF) {
     return {
-      lines: elecReport(),
+      lines: [],
+      html: elecReportHTML(),
       chips: [{
         t: 'تقرير خرسانة المشروع',
         q: 'تقرير خرسانة المشروع'
