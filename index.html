@@ -372,7 +372,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.40';
+var APP_VERSION = '3.50';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -595,6 +595,29 @@ function applySheetDates() {
     if (DATES_OLDEST === null || d.t < DATES_OLDEST) DATES_OLDEST = d.t;
   });
 }
+/* 3.50: استثناءات ثابتة (قرارات محمد) — بتتطبق بعد تواريخ الشيت وبتغلبها.
+   159 الأرضي: محمد قال 23/12 «اعتبر الجودة متسلمة النهاردة» — ده قراره،
+   وتاريخ عمود Z (15/12) هو تاريخ تسجيل الخلية مش تاريخ التسليم، فمش بيغلب القرار. */
+var DATE_OVERRIDE = [{ b: '159', f: 'الأرضي', k: 'quality', date: '2026-12-23T00:00:00+02:00', cell: 'E61' }];
+function applyDateOverrides() {
+  DATE_OVERRIDE.forEach(function (o) {
+    var t = new Date(o.date).getTime();
+    if (isNaN(t)) return;
+    DATES[dateKey(o.b, o.f, o.k)] = {
+      t: t,
+      by: '',
+      disp: '',
+      val: null,
+      wipT: null,
+      doneT: t,
+      isOld: false,
+      cell: o.cell || '',
+      b: String(o.b),
+      f: String(o.f),
+      k: o.k
+    };
+  });
+}
 function parseSheet(obj) {
   var rows = obj && obj.table && obj.table.rows || [];
   SHEET_DATES = [];
@@ -725,6 +748,7 @@ function onSheetData(obj) {
     sheet.error = '';
     rebuildIndex();
     applySheetDates();
+    applyDateOverrides();
     writeCache();
     render();
   } catch (e) {
@@ -920,6 +944,7 @@ function loadDates() {
       }
       ingestDates(d);
       applySheetDates();
+      applyDateOverrides();
       if (typeof st !== 'undefined' && st && st.screen === 'assistant') render();
     };
     x.send();
