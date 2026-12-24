@@ -372,7 +372,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.20';
+var APP_VERSION = '3.30';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -958,8 +958,9 @@ function noDateText(b, f, k) {
    ================================================================================ */
 var DUR = {
   quality: 7,
-  qad: 3,
+  qad: 5,
   raise_masonry: 25,
+  raise_empty: 5,
   foundation: 5,
   bogs: 15,
   closure: 7,
@@ -1044,7 +1045,7 @@ function lateInfo(row) {
       cell: rec.cell || ''
     };
   }
-  function check(itemKey, a, days, cond) {
+  function check(itemKey, a, days, cond, ask, label) {
     if (!cond) return;
     if (!a) return;
     var late = WORK.lateDays(a.t, days);
@@ -1053,7 +1054,9 @@ function lateInfo(row) {
       late: true,
       days: late,
       due: WORK.add(a.t, days),
-      cell: codeFor(itemKey, a.cell)
+      cell: codeFor(itemKey, a.cell),
+      ask: !!ask,
+      label: label || ''
     };
   }
   check('quality', anchor('quality', 'wip'), DUR.quality, val('quality') === 'wip');
@@ -1068,7 +1071,10 @@ function lateInfo(row) {
   /* 2.49: رفع المباني — ٢٥ يوم عمل من تاريخ ما «قد المباني» بقت تم، ويتحسب متأخر بس لما يكون «جاري».
      الخلية الفاضية أو «-» متبقاش متأخرة (بتفضل «مطلوب تسكين» زي ما هي). */
   check('handover', anchor('qad', 'done'), DUR.raise_masonry, val('handover') === 'wip' && val('qad') === 'done');
-  check('qad', anchor('quality', 'done'), DUR.qad, val('qad') !== 'done' && val('quality') === 'done');
+  /* 3.30: قد المباني تم وخانة رفع المباني لسه فاضية (ولا جاري ولا تم) — ٥ أيام عمل وبعدها «الدور ليه مترفعش مباني؟» */
+  check('handover', anchor('qad', 'done'), DUR.raise_empty, val('qad') === 'done' && val('handover') !== 'done' && val('handover') !== 'wip', true);
+  /* 3.30: قد المباني — بعد ٥ أيام عمل من تم الجودة ولسه مش «تم» = «محتاج تسكين» (أحمر) */
+  check('qad', anchor('quality', 'done'), DUR.qad, val('qad') !== 'done' && val('quality') === 'done', false, 'محتاج تسكين');
   check('closure', anchor('bogs', 'done'), DUR.closure, val('closure') !== 'done' && val('bogs') === 'done');
   check('mlo_ceiling', anchor('closure', 'done'), DUR.mlo_ceiling, val('mlo_ceiling') !== 'done' && val('closure') === 'done');
   check('mlo_walls', anchor('closure', 'done'), DUR.mlo_walls, val('mlo_walls') !== 'done' && val('closure') === 'done');
@@ -1078,7 +1084,7 @@ function lateInfo(row) {
   for (var kk in out) {
     if (!hasOwn(out, kk)) continue;
     var it = out[kk];
-    if (it && it.late && TRADE[kk] && val(kk) !== 'wip') {
+    if (it && it.late && TRADE[kk] && val(kk) !== 'wip' && !it.ask && !it.label) {
       out[kk] = { late: true, need: true, days: it.days, cell: it.cell, due: it.due };
     }
   }
@@ -1098,7 +1104,7 @@ function lateList() {
     for (var k in li) {
       if (!hasOwn(li, k) || (!li[k].late && !li[k].need)) continue;
       /* 2.44: «متأخر N يوم (مطلوب تسكين)» سطر واحد */
-      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late', need: !!li[k].need });
+      if (li[k].late) out.push({ b: String(r[0]), f: r[1], k: k, days: li[k].days, cell: li[k].cell || '', cls: 'late', need: !!li[k].need, ask: !!li[k].ask, label: li[k].label || '' });
       else out.push({ b: String(r[0]), f: r[1], k: k, days: 0, cell: li[k].cell || '', cls: 'need', need: true });
     }
   });
@@ -1112,7 +1118,7 @@ function tblCellHTML(row, k, li) {
   var stt = statusOf(itemValue(row, k));
   var info = li[k];
   var txt = stt === 'done' ? 'تم' : stt === 'wip' ? 'جاري' : '—';
-  if (info && info.late) return '<td class="lt"><b>متأخر</b><span>' + info.days + ' يوم</span></td>';
+  if (info && info.late) return info.label ? '<td class="lt"><b>محتاج</b><span>تسكين</span></td>' : info.ask ? '<td class="lt"><b>متأخر</b><span>مترفعش مباني</span></td>' : '<td class="lt"><b>متأخر</b><span>' + info.days + ' يوم</span></td>';
   if (info && info.old) return '<td class="old"><b>' + txt + '</b><span>قديم</span></td>';
   if (info && info.need) return '<td class="need"><b>تسكين</b><span>مباني</span></td>';
   var cls = stt === 'done' ? 'done' : stt === 'wip' ? 'wip' : 'empty';
@@ -1134,7 +1140,7 @@ function viewTable() {
   }).join('');
   var list = lateList();
   var cards = list.map(function (x) {
-    return '<div class="ltrow"><span class="ltc">' + esc(x.cell || '') + '</span><span class="ltw">عمارة ' + x.b + ' · ' + esc(floorLabel(x.f)) + '</span><span class="lti">' + esc(itemName(x.k)) + '</span><span class="ltd">متأخر ' + x.days + ' يوم</span></div>';
+    return '<div class="ltrow"><span class="ltc">' + esc(x.cell || '') + '</span><span class="ltw">عمارة ' + x.b + ' · ' + esc(floorLabel(x.f)) + '</span><span class="lti">' + esc(itemName(x.k)) + '</span><span class="ltd">' + (x.label ? esc(x.label) : x.ask ? 'ليه مترفعش مباني؟' : 'متأخر ' + x.days + ' يوم') + '</span></div>';
   }).join('');
   var top = '<div class="tblsum">بنود متأخرة دلوقتي: <b>' + list.length + '</b> · الأيام بأيام شغل من غير الجمعة · الأحمر = بند متأخر، الرمادي «قديم» = تاريخه من أول نسخة في السجل ومش بيتحسب.</div>';
   var lst = list.length ? '<div class="tblb"><div class="tblh">المتأخرات بالكود</div><div class="ltlist">' + cards + '</div></div>' : '';
@@ -1190,6 +1196,10 @@ function lwRows(keys) {
   return all.map(function (x) {
     var stt = x.cls === 'need'
       ? '<span class="lwd need">مطلوب تسكين</span>'
+      : x.label
+      ? '<span class="lwd">' + esc(x.label) + '</span>'
+      : x.ask
+      ? '<span class="lwd">الدور ليه مترفعش مباني؟</span>'
       : x.need
       ? '<span class="lwd">متأخر ' + dayWord(x.days) + ' (مطلوب تسكين)</span>'
       : '<span class="lwd">متأخر ' + dayWord(x.days) + '</span>';
@@ -2760,6 +2770,8 @@ function elecPushList(lines, groups, wip) {
    نفس lateList() ونفس الصياغة: مطلوب تسكين / متأخر N يوم / متأخر N يوم (مطلوب تسكين) */
 function lateLabel(x) {
   if (x.cls === 'need') return 'مطلوب تسكين';
+  if (x.label) return x.label;
+  if (x.ask) return 'الدور ليه مترفعش مباني؟';
   return 'متأخر ' + dayWord(x.days) + (x.need ? ' (مطلوب تسكين)' : '');
 }
 function lateLine(x) {
