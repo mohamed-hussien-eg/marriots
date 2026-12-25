@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.80';
+var APP_VERSION = '3.90';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -707,26 +707,63 @@ function dateKeyOfName(nm) {
   if (s.indexOf('تاريخ تم تقفيل') === 0) return 'closure';
   return '';
 }
-/* بيبني خريطة الأعمدة من صف أسماء البنود (٢) وصف الشقق (٣) */
+/* 3.90: بيبني خريطة الأعمدة — بيدوّر على اسم العمود في صف الهيدر وفي الصف اللي فوقه.
+   لو الأسماء نزلت لصف ٣ (والفلتر بقى A3:U122) وصف ٢ بقى عناوين مجموعات بس، القراءة تفضل صح:
+   الأولوية لصف الهيدر (٣) ولو مفيش اسم فيه بناخد اللي فوقه (٢). خلية «ش١..ش٤» مش اسم —
+   بتتعامل كشقة، واسم مجموعتها بيتاخد من الصف اللي فوق. */
 function buildColumns(rows, hi) {
   var h = (rows[hi] && rows[hi].c) || [];
+  var above = (hi > 0 && rows[hi - 1] && rows[hi - 1].c) || [];
   var sub = (rows[hi + 1] && rows[hi + 1].c) || [];
-  var n = Math.max(h.length, sub.length);
+  var n = Math.max(h.length, above.length, sub.length);
+  function aptOf(c) {
+    var s0 = norm(cellVal(c || {}));
+    var m0 = /^ش ?([1-4])$/.exec(s0);
+    return m0 ? +m0[1] - 1 : -1;
+  }
   var names = [],
+    subs = [],
+    owns = [],
     cur = '',
     i;
   for (i = 0; i < n; i++) {
-    var v = cellVal(h[i] || {});
-    if (v) cur = v;
+    var hv = cellVal(h[i] || {});
+    var av = cellVal(above[i] || {});
+    var ai = aptOf(h[i] || {});
+    var nm = '';
+    if (ai >= 0) nm = av || cur;
+    else if (hv) nm = hv;
+    else nm = av;
+    if (nm) cur = nm;
     names.push(cur);
+    owns.push(!!(hv || av || ai >= 0 || aptOf(sub[i] || {}) >= 0));
+    subs.push(ai >= 0 ? ai : aptOf(sub[i] || {}));
   }
-  var APTIDX = { 'ش1': 0, 'ش2': 1, 'ش3': 2, 'ش4': 3 };
+  /* 3.90: أول عمود في بلوك المعوقات («البند») — أي عمود بعده مش بند شقة */
+  var itemCol = -1;
+  for (i = 0; i < n; i++) {
+    if (norm(cellVal(h[i] || {})) === norm('البند') || norm(cellVal(above[i] || {})) === norm('البند')) {
+      itemCol = i;
+      break;
+    }
+  }
+  if (itemCol < 0) {
+    /* لو هيدر المعوقات في صف تالت فوق، بندوّر عليه في كل الصفوف اللي فوق صف الأسماء */
+    for (var rr = 0; rr <= hi && itemCol < 0; rr++) {
+      var csr = (rows[rr] && rows[rr].c) || [];
+      for (i = 0; i < csr.length; i++) {
+        if (norm(cellVal(csr[i] || {})) === norm('البند')) {
+          itemCol = i;
+          break;
+        }
+      }
+    }
+  }
   var single = {},
     multi = {},
     dates = {};
-  /* 3.80: أعمدة التواريخ في الشيت الأصلي ملهاش أسماء في صف ٢ خالص (V و AI–AM)،
-     فلو الاسم مش موجود بنقراهم بمواضعهم الثابتة — بشرط إن العمود فيه تواريخ فعلًا،
-     عشان لو حد حرّك الأعمدة منقراش غلط. */
+  /* 3.80: أعمدة التواريخ في الشيت الأصلي ملهاش أسماء (V و AI–AM)،
+     فلو الاسم مش موجود بنقراهم بمواضعهم الثابتة — بشرط إن العمود فيه تواريخ فعلًا. */
   var DATE_POS = { qad: 21, quality: 34, handover: 35, bogs: 36, foundation: 37, closure: 38 };
   function colHasDates(ci) {
     if (ci === undefined || ci < 0 || ci >= n) return false;
@@ -739,30 +776,57 @@ function buildColumns(rows, hi) {
     return false;
   }
   for (i = 0; i < n; i++) {
-    var nm = names[i];
-    if (!nm) continue;
-    var dk = dateKeyOfName(nm);
+    if (itemCol >= 0 && i >= itemCol) continue;
+    if (!owns[i]) continue; /* عمود ملوش هيدر خاص بيه — الاسم اللي فيه مجرد امتداد */
+    var nm2 = names[i];
+    if (!nm2) continue;
+    var dk = dateKeyOfName(nm2);
     if (dk) {
       if (dates[dk] === undefined) dates[dk] = i;
       continue;
     }
     if (colHasDates(i)) continue;
-    var k = itemKeyOf(nm);
+    var k = itemKeyOf(nm2);
     if (!k) continue;
-    var sl = norm(cellVal(sub[i] || {})).replace(/[٠-٩]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48); });
-    var ai = APTIDX[sl];
-    if (ai !== undefined) {
+    var ai2 = subs[i];
+    if (ai2 >= 0) {
       if (!multi[k]) multi[k] = [];
-      multi[k][ai] = i;
+      multi[k][ai2] = i;
     } else if (single[k] === undefined) {
       single[k] = i;
     }
   }
-  Object.keys(DATE_POS).forEach(function (k) {
-    if (dates[k] !== undefined) return;
-    if (colHasDates(DATE_POS[k])) dates[k] = DATE_POS[k];
+  Object.keys(DATE_POS).forEach(function (k2) {
+    if (dates[k2] !== undefined) return;
+    if (colHasDates(DATE_POS[k2])) dates[k2] = DATE_POS[k2];
   });
   return { single: single, multi: multi, dates: dates };
+}
+/* 3.90: الأعمدة اللي لازم تتقرا — لو واحد مش موجود التطبيق يوقف ويقول مش شايف إيه */
+var LAST_PARSE_ERR = '';
+var REQ_SINGLE = ['concrete_col', 'concrete_slab', 'quality', 'qad', 'handover', 'foundation', 'closure'];
+var REQ_MULTI = ['bogs', 'mlo_ceiling', 'mlo_walls'];
+var REQ_NAMES = {
+  concrete_col: 'خرسانة الأعمدة',
+  concrete_slab: 'خرسانة السقف',
+  quality: 'أعمال الجودة',
+  qad: 'قد المباني',
+  handover: 'رفع مباني',
+  foundation: 'صرف تكييف و تأسيس كهرباء حوائط',
+  closure: 'تقفيل كهرباء سقف وحوائط',
+  bogs: 'طرطشة وبؤج',
+  mlo_ceiling: 'ملو بياض محارة للسقف',
+  mlo_walls: 'ملو بياض محارة للحوائط'
+};
+function missingCols(COL) {
+  var miss = [];
+  REQ_SINGLE.forEach(function (k) {
+    if (!COL || !COL.single || COL.single[k] === undefined) miss.push(REQ_NAMES[k] || k);
+  });
+  REQ_MULTI.forEach(function (k) {
+    if (!COL || !COL.multi || !COL.multi[k] || !COL.multi[k].length) miss.push(REQ_NAMES[k] || k);
+  });
+  return miss;
 }
 function parseSheet(obj) {
   var rows = obj && obj.table && obj.table.rows || [];
@@ -771,14 +835,23 @@ function parseSheet(obj) {
   for (var i = 0; i < rows.length; i++) {
     var cs = rows[i].c || [];
     var second = cs[1] ? cellVal(cs[1]) : '';
-    if (second === 'الدور') {
+    if (norm(second) === norm('الدور')) {
       hi = i;
       break;
     }
   }
-  if (hi < 0) return null;
-  /* 3.60: الأعمدة بتتقرا بالاسم من صف ٢ (أسماء البنود) وصف ٣ (ش١–ش٤) */
+  if (hi < 0) {
+    LAST_PARSE_ERR = 'مش لاقي صف أسماء الأعمدة (الدور) في الشيت';
+    return null;
+  }
+  /* 3.90: الأعمدة بتتقرا بالاسم من صف الهيدر والصف اللي فوقه (ش١–ش٤ بتتعامل كشقة) */
   var COL = buildColumns(rows, hi);
+  var _miss = missingCols(COL);
+  if (_miss.length) {
+    LAST_PARSE_ERR = 'مش لاقي أعمدة في الشيت: ' + _miss.join(' · ');
+    return null;
+  }
+  LAST_PARSE_ERR = '';
   COLS.forEach(function (k, i) {
     if (SPLIT[k]) {
       if ((!COL.multi[k] || !COL.multi[k].length) && COL.single[k] === undefined) {
@@ -904,6 +977,14 @@ function onSheetData(obj) {
       });
     }
     if (!rows || !rows.length) {
+      /* 3.90: لو الشيت اتغيّر وأعمدة مش موجودة — نوقف ونقول مش شايف إيه،
+         ومش بنسيب شاشة فيها أرقام غلط */
+      if (LAST_PARSE_ERR) {
+        sheet.state = 'error';
+        sheet.error = LAST_PARSE_ERR;
+        render();
+        return;
+      }
       sheetFailed('مفيش بيانات في الشيت');
       return;
     }
@@ -1521,7 +1602,7 @@ function openTable() {
 function sheetBanner() {
   if (sheet.state === 'stale' || sheet.state === 'error') {
     var t = whenText(sheet.at);
-    var msg = sheet.state === 'error' ? 'مش قادر أوصل لشيت مريوطس. اتأكد من النت وجرب تاني.' : 'مش متصل بالشيت دلوقتي — بيعرض آخر نسخة محفوظة' + (t ? ' من ' + t : '') + '.';
+    var msg = sheet.state === 'error' ? (sheet.error || 'مش قادر أوصل لشيت مريوطس. اتأكد من النت وجرب تاني.') : 'مش متصل بالشيت دلوقتي — بيعرض آخر نسخة محفوظة' + (t ? ' من ' + t : '') + '.';
     return '<div class="sheetbar bad">' + esc(msg) + '</div>';
   }
   if (sheet.state === 'loading') return '<div class="sheetbar">بيجيب بيانات الشيت…</div>';
