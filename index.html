@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.70';
+var APP_VERSION = '3.80';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -724,6 +724,20 @@ function buildColumns(rows, hi) {
   var single = {},
     multi = {},
     dates = {};
+  /* 3.80: أعمدة التواريخ في الشيت الأصلي ملهاش أسماء في صف ٢ خالص (V و AI–AM)،
+     فلو الاسم مش موجود بنقراهم بمواضعهم الثابتة — بشرط إن العمود فيه تواريخ فعلًا،
+     عشان لو حد حرّك الأعمدة منقراش غلط. */
+  var DATE_POS = { qad: 21, quality: 34, handover: 35, bogs: 36, foundation: 37, closure: 38 };
+  function colHasDates(ci) {
+    if (ci === undefined || ci < 0 || ci >= n) return false;
+    var seen = 0;
+    for (var r = hi + 2; r < rows.length && r < hi + 60; r++) {
+      var cs0 = (rows[r] && rows[r].c) || [];
+      if (sheetDateVal(cs0[ci])) seen++;
+      if (seen >= 2) return true;
+    }
+    return false;
+  }
   for (i = 0; i < n; i++) {
     var nm = names[i];
     if (!nm) continue;
@@ -732,6 +746,7 @@ function buildColumns(rows, hi) {
       if (dates[dk] === undefined) dates[dk] = i;
       continue;
     }
+    if (colHasDates(i)) continue;
     var k = itemKeyOf(nm);
     if (!k) continue;
     var sl = norm(cellVal(sub[i] || {})).replace(/[٠-٩]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48); });
@@ -743,6 +758,10 @@ function buildColumns(rows, hi) {
       single[k] = i;
     }
   }
+  Object.keys(DATE_POS).forEach(function (k) {
+    if (dates[k] !== undefined) return;
+    if (colHasDates(DATE_POS[k])) dates[k] = DATE_POS[k];
+  });
   return { single: single, multi: multi, dates: dates };
 }
 function parseSheet(obj) {
