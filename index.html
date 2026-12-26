@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '3.90';
+var APP_VERSION = '4.00';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1372,6 +1372,9 @@ function lateInfo(row) {
       label: label || ''
     };
   }
+  /* 4.00: قرار محمد ٢٦/١٢ — الملو (أسقف وحوائط) ميعرضش «محتاج تسكين» أبدًا:
+     تم · جاري · متأخر بس. الخانة الفاضية جوّه المهلة = جاري. */
+  var MLO_ONLY = { mlo_ceiling: 1, mlo_walls: 1 };
   check('quality', anchor('quality', 'wip'), DUR.quality, val('quality') === 'wip');
   if (val('qad') !== 'done' && val('quality') === 'done') {
     var qd = anchor('quality', 'done');
@@ -1392,6 +1395,7 @@ function lateInfo(row) {
       var ldays = ga ? WORK.lateDays(ga.t, DUR[kk]) : 0;
       var rec = null;
       if (ga && ldays >= 1) rec = { late: true, days: ldays, due: WORK.add(ga.t, DUR[kk]), cell: codeFor(kk, ga.cell), apt: q };
+      else if (MLO_ONLY[kk]) rec = { wip: true, days: 0, apt: q }; /* 4.00: الملو ملهوش «محتاج تسكين» — جاري لغاية المهلة */
       else if (ss !== 'wip') rec = { need: true, days: 0, apt: q, cell: ga ? codeFor(kk, ga.cell) : '' };
       if (!rec) continue;
       out[kk + '_' + q] = rec;
@@ -2887,6 +2891,7 @@ function aptStateOf(r, key, a, li) {
   if (ss === 'done') return 'done';
   var rec = li[key + '_' + a];
   if (rec && rec.late) return 'late';
+  if (rec && rec.wip) return 'wip';
   if (rec && rec.need) return 'need';
   if (ss === 'wip') return 'wip';
   return 'none';
