@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '4.10';
+var APP_VERSION = '4.20';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -1292,6 +1292,7 @@ var DUR_DEFAULT = {
 var DUR = {};
 Object.keys(DUR_DEFAULT).forEach(function (k) { DUR[k] = DUR_DEFAULT[k]; });
 var SET_KEYS = [
+  ['ايام اعمال الجوده', 'quality'],
   ['ايام مهله قد المباني', 'qad'],
   ['ايام رفع المباني لو فاضي', 'raise_empty'],
   ['ايام رفع المباني لو جاري', 'raise_masonry'],
