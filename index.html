@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '4.30';
+var APP_VERSION = '4.31';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -946,8 +946,8 @@ function parseObstacles(rows, hi) {
     else if (v === 'النوع') mt = j;
     else if (v === 'الحالة') ms = j;
     else if (nv.indexOf('تاريخ الاضاف') === 0) mda = j;
-    else if (nv.indexOf('تاريخ الحل') === 0 || nv.indexOf('تاريخ الحل') > -1) md = j;
-    else if (v.indexOf('تاريخ') === 0) md = j;
+    else if (nv.indexOf('حل المشكل') > -1 || nv.indexOf('تاريخ الحل') > -1) md = j;
+    else if (md < 0 && mda >= 0 && j === mda + 1 && nv.indexOf('تاريخ') === 0) md = j;
   }
   var out = [];
   for (i = hIdx + 1; i < rows.length; i++) {
@@ -2067,7 +2067,7 @@ function obstWindow() {
       '<td class="od" dir="ltr">' + esc(o.dateAdd || '—') + '</td>' + '<td class="od" dir="ltr">' + esc((o.date || (done ? '' : '—')) || '—') + '</td>' + '</tr>';
   }).join('');
   if (!rows) rows = '<tr><td colspan="6" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="رجوع">' + IC.back + '</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:96px"><col style="width:70px"><col style="width:70px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th><th>تاريخ الحل</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="رجوع">' + IC.back + '</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:96px"><col style="width:70px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th><th>تاريخ حل المشكلة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
