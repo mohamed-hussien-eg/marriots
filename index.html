@@ -265,6 +265,11 @@ svg{width:100%;height:100%;display:block}
 .aptrow .fn{display:flex;justify-content:space-between;align-items:center}
 .aptrow .fn b{font-size:13px;font-weight:800;color:var(--ink)}
 .aptrow .fn span{font-size:10.5px;font-weight:800;color:#9AA9B8}
+.aptrow.aptpillrow .apttop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.aptpill{flex:none;background:#1E3A5F;color:#fff;font-size:10.5px;font-weight:800;border-radius:999px;padding:7px 12px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,58,95,.25)}
+.aptrow.aptpillrow .fn{display:block;text-align:left;min-width:0;padding-top:1px}
+.aptrow.aptpillrow .fn b{display:block;line-height:1.35}
+.aptrow.aptpillrow .fn span{display:block;line-height:1.4}
 .aptlegend{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .aptlegend .apt{flex:0 0 auto;padding:5px 9px}
 .plsec{overflow:hidden}
@@ -404,7 +409,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '4.38';
+var APP_VERSION = '4.39';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -3032,7 +3037,7 @@ function plasterReportHTML() {
       '<span class="plbg" style="background:#FBE3DC;color:#C0392B;border:1.5px solid #E9A79A">متأخر ' + c.late + '</span>' +
       '<span class="plbg" style="background:#E8F1FB;color:#2E6FA8;border:1.5px solid #C3D9EE">محتاج تسكين ' + c.need + '</span></div></div>';
   }
-  function sections(keys) {
+  function sections(keys, pill) {
     var out = '';
     BUILDINGS.forEach(function (b) {
       var rows = (BY_BUILDING[String(b)] || []).filter(function (r) {
@@ -3048,9 +3053,14 @@ function plasterReportHTML() {
         var li = lateInfo(r), lines = '';
         keys.forEach(function (pk) {
           var pp = aptPills(r, pk[0], li);
-          if (pp) lines += '<div class="aptline"><span class="aptlbl">' + pk[1] + '</span><span class="apts">' + pp + '</span></div>';
+          if (pp) lines += pill
+            ? '<div class="aptline"><span class="apts">' + pp + '</span></div>'
+            : '<div class="aptline"><span class="aptlbl">' + pk[1] + '</span><span class="apts">' + pp + '</span></div>';
         });
-        out += '<div class="aptrow"><div class="fn"><b>' + esc(floorLabel(r[1])) + '</b><span>عمارة ' + b + '</span></div>' + lines + '</div>';
+        var fnb = '<div class="fn"><b>' + esc(floorLabel(r[1])) + '</b><span>عمارة ' + b + '</span></div>';
+        out += pill
+          ? '<div class="aptrow aptpillrow"><div class="apttop"><span class="aptpill">' + keys[0][1] + '</span>' + fnb + '</div>' + lines + '</div>'
+          : '<div class="aptrow">' + fnb + lines + '</div>';
       });
     });
     return out || '<div class="plden" style="text-align:right">مفيش شغل متسجل لسه.</div>';
@@ -3061,7 +3071,7 @@ function plasterReportHTML() {
   h.push('<div class="plsec"><div class="plsh"><span class="pln">١</span><b>تقرير الطرطشة والبؤج — بالشقق</b></div>');
   h.push(bigRow(cB));
   h.push(legend());
-  h.push(sections([['bogs', 'بؤج وطرطشة']]));
+  h.push(sections([['bogs', 'بؤج وطرطشة']], true));
   h.push(totLine('طرطشة وبؤج', cB));
   h.push('<div class="plden">من إجمالي ' + UNITS + ' شقة (' + T + ' دور × ٤ شقق)</div>');
   h.push('</div>');
