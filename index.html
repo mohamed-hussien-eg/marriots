@@ -403,7 +403,7 @@ table.tbl td.need{background:#E8F1FB;color:#2E6FA8;font-size:8.5px}
 <script>
 'use strict';
 
-var APP_VERSION = '4.20';
+var APP_VERSION = '4.30';
 
 /* ====================== البيانات: بتتقرا من شيت مريوطس وقت الفتح ======================
    ترتيب كل صف: [ رقم العمارة , الدور , خرسانة الأعمدة , خرسانة السقف , أعمال الجودة ,
@@ -910,6 +910,18 @@ function parseSheet(obj) {
   OBST = parseObstacles(rows, hi);
   return out;
 }
+function fmtDate(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'object' && v.getFullYear) {
+    return ('0' + v.getDate()).slice(-2) + '/' + ('0' + (v.getMonth() + 1)).slice(-2) + '/' + v.getFullYear();
+  }
+  var s = String(v).trim();
+  var g = s.match(/^Date\((\d+),(\d+),(\d+)\)$/);
+  if (g) return ('0' + g[3]).slice(-2) + '/' + ('0' + (parseInt(g[2], 10) + 1)).slice(-2) + '/' + g[1];
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return ('0' + m[3]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + m[1];
+  return s;
+}
 /* جدول «معوقات المشروع» اللي فوق صفوف الأدوار في نفس التاب — قراءة بس */
 function parseObstacles(rows, hi) {
   /* 2.32: بلوك المعوقات بقى جنب الجدول وممكن يكون هيدره في نفس صف هيدر الجدول */
@@ -926,12 +938,15 @@ function parseObstacles(rows, hi) {
   }
   if (hIdx < 0) return [];
   var h = rows[hIdx].c || [];
-  var mi = -1, mt = -1, ms = -1, md = -1;
+  var mi = -1, mt = -1, ms = -1, md = -1, mda = -1;
   for (j = 0; j < h.length; j++) {
     var v = cellVal(h[j]);
+    var nv = norm(v);
     if (v === 'البند') mi = j;
     else if (v === 'النوع') mt = j;
     else if (v === 'الحالة') ms = j;
+    else if (nv.indexOf('تاريخ الاضاف') === 0) mda = j;
+    else if (nv.indexOf('تاريخ الحل') === 0 || nv.indexOf('تاريخ الحل') > -1) md = j;
     else if (v.indexOf('تاريخ') === 0) md = j;
   }
   var out = [];
@@ -941,11 +956,28 @@ function parseObstacles(rows, hi) {
     if (!item) continue;
     if (item === 'البند') continue;
     out.push({
+      _r: i,
       n: mi > 0 ? cellVal(cs[mi - 1]) : cellVal(cs[0]),
       item: item,
       type: mt >= 0 ? cellVal(cs[mt]) : '',
       status: ms >= 0 ? cellVal(cs[ms]) : '',
-      date: md >= 0 ? cellVal(cs[md]) : ''
+      date: md >= 0 ? fmtDate(cs[md] && cs[md].v) : '',
+      dateAdd: mda >= 0 ? fmtDate(cs[mda] && cs[mda].v) : ''
+    });
+  }
+  out.forEach(function (o) {
+    if (!o.date) {
+      var mm = String(o.status || '').match(/(\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?)/);
+      if (mm) o.date = mm[1];
+    }
+  });
+  if (md < 0 && ms >= 0) {
+    out.forEach(function (o) {
+      var cs = rows[o._r].c || [];
+      for (var j2 = ms + 1; j2 < Math.min(ms + 5, cs.length); j2++) {
+        var f = fmtDate(cs[j2] && cs[j2].v);
+        if (f && /\d/.test(f)) { o.dateAdd = f; break; }
+      }
     });
   }
   return out;
@@ -2031,10 +2063,11 @@ function obstWindow() {
     var cls = done ? 'opill' : wip ? 'opill wip' : 'opill open';
     /* الحالات التلاتة: قائم / جاري العمل عليه / تم حله بتاريخ — التاريخ جزء من الحالة */
     var lbl = done ? ('تم حله' + (o.date ? ' بتاريخ ' + o.date : '')) : wip ? 'جاري العمل عليه' : 'قائم';
-    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(lbl) + '</span></td>' + '</tr>';
+    return '<tr>' + '<td class="on">' + esc(o.n || String(i + 1)) + '</td>' + '<td>' + esc(o.item) + '</td>' + '<td class="ot">' + esc(o.type) + '</td>' + '<td class="os"><span class="' + cls + '">' + esc(lbl) + '</span></td>' +
+      '<td class="od" dir="ltr">' + esc(o.dateAdd || '—') + '</td>' + '<td class="od" dir="ltr">' + esc((o.date || (done ? '' : '—')) || '—') + '</td>' + '</tr>';
   }).join('');
-  if (!rows) rows = '<tr><td colspan="4" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
-  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="رجوع">' + IC.back + '</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:104px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
+  if (!rows) rows = '<tr><td colspan="6" style="text-align:center;padding:16px;color:#8C8178;font-weight:700">مفيش معوقات مسجلة</td></tr>';
+  return '<div class="obwin" onclick="obstBg(event)">' + '<div class="obsheet" onclick="event.stopPropagation()">' + '<div class="obhd"><span class="t">معوقات المشروع</span><button class="x" onclick="closeObst()" aria-label="رجوع">' + IC.back + '</button></div>' + '<div class="obsub">من شيت مريوطس — معوقات قائمة: ' + open.length + '</div>' + '<table class="obtable">' + '<colgroup><col style="width:14px"><col><col style="width:52px"><col style="width:96px"><col style="width:70px"><col style="width:70px"></colgroup>' + '<thead><tr><th></th><th>البند</th><th>النوع</th><th>الحالة</th><th>تاريخ الإضافة</th><th>تاريخ الحل</th></tr></thead>' + '<tbody>' + rows + '</tbody>' + '</table>' + '</div>' + '</div>';
 }
 function openObst() {
   st.obst = true;
